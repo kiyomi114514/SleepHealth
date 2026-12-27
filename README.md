@@ -4,7 +4,7 @@
 
 [iPhone 首次安装与更新](docs/安装与更新.md) · [公开下载页](https://github.com/kiyomi114514/SleepHealth-Releases/releases)
 
-在原生版「设置 → 应用更新」点「检查更新」，有可用的新版本时可跳转 SideStore 确认安装。私库推送不会生成 IPA。公开下载页尚无安装包时，在 macOS 虚拟机用 Xcode 26 构建首版。
+在原生版「设置 → 应用更新」点「检查更新」，有可用的新版本时可跳转 SideStore 确认安装。点击更新只查询正式发布。项目采用 [GNU AGPLv3](LICENSE)（SPDX `AGPL-3.0-only`），各版本的下载页提供对应源码。
 
 ## 体验 iPhone 16 Pro 竖屏稿
 
@@ -18,7 +18,7 @@
 
 ## 原生实现范围（P6–P8）
 
-原生源码位于 `SleepHealth/`，使用 Swift 6 与 SwiftUI，最低部署版本为 iOS 26.0，仅支持 iPhone 竖屏。当前代码尚未在 Xcode 编译，也未完成模拟器或真机验收。
+原生源码位于 `SleepHealth/`，使用 Swift 6 与 SwiftUI，最低部署版本为 iOS 26.0，仅支持 iPhone 竖屏。编译与离线检查结果见 [GitHub Actions](https://github.com/kiyomi114514/SleepHealth/actions/workflows/ios.yml)，签名和健康数据访问另需真机验收。
 
 - **界面与交互（P6）** 还原首页、趋势、AI 顾问三标签和薰衣草紫与深夜紫主题，清醒和小睡保留暖色标识。支持左右滑动与日历换日、拖动阶段时间轴（原生版不含心率曲线）、按需展开评分构成与睡眠报告，以及 7、30、90 天趋势联动。
 - **数据与分类（P7）** 通过 HealthKit 只读最近 121 天睡眠样本并展示近 90 天，忽略仅卧床记录，在端上完成去重、主睡眠与零星小睡识别、待确认时段手动修正和近 7 晚个人均值计算。本地 SwiftData 仅保存目标时长、连接标记和分类修正，且关闭云同步。
@@ -34,7 +34,7 @@
 
 原型源码在 `prototype/` 目录。执行 `node prototype/build.mjs` 重新生成单文件，执行 `node tests/data.mjs` 检查数据口径。安装 Python Playwright 和 Chrome 的开发机还可运行 `python tests/preview.py` 验证离线交互。
 
-原生工程暂未编译与验收，仓库不配置自动编译或打包。后续请在装有 Swift 或 macOS 虚拟机环境按以下步骤验证。
+在 Actions → Build SleepHealth IPA → Run workflow 手动触发构建。普通推送不会编译。工作流使用 macOS 和 Xcode 26 编译 arm64 真机 Release，执行离线检查并打包。构建产物保留 HealthKit 权限申请，安装前由 SideStore 重新签名。可按[工作流](.github/workflows/ios.yml)复现，或在本地按以下步骤验证。
 
 1. **算法自测** 在 macOS 或 Linux 执行以下测试命令核对分析与演示数据逻辑。
    ```bash

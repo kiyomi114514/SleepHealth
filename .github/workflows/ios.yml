@@ -1,0 +1,64 @@
+name: Build SleepHealth IPA
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ios:
+    runs-on: macos-26
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+
+      - name: Build iPhone release
+        run: |
+          set -euo pipefail
+          xcodebuild -version
+          xcodebuild -project SleepHealth.xcodeproj -target SleepHealth \
+            -configuration Release -sdk iphoneos ARCHS=arm64 \
+            CONFIGURATION_BUILD_DIR="$RUNNER_TEMP/products" \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO build
+
+      - name: Run offline checks
+        run: |
+          set -euo pipefail
+          node tests/data.mjs
+          swiftc -swift-version 6 SleepHealth/SleepAnalysis.swift SleepHealth/DemoData.swift tests/main.swift -o "$RUNNER_TEMP/analysis"
+          "$RUNNER_TEMP/analysis"
+          swiftc -swift-version 6 SleepHealth/Advisor.swift tests/AdvisorChecks.swift -o "$RUNNER_TEMP/advisor"
+          "$RUNNER_TEMP/advisor"
+          swiftc -swift-version 6 SleepHealth/AppUpdates.swift tests/UpdateChecks.swift -o "$RUNNER_TEMP/updates"
+          "$RUNNER_TEMP/updates"
+
+      - name: Check capabilities and package for re-signing
+        run: |
+          set -euo pipefail
+          mkdir Payload
+          app=Payload/SleepHealth.app
+          ditto "$RUNNER_TEMP/products/SleepHealth.app" "$app"
+          test ! -e "$app/embedded.mobileprovision"
+          test -n "$(plutil -extract NSHealthShareUsageDescription raw "$app/Info.plist")"
+          test "$(plutil -extract CFBundleIdentifier raw "$app/Info.plist")" = com.kiyomi114514.SleepHealth
+          test "$(plutil -extract DTPlatformName raw "$app/Info.plist")" = iphoneos
+          lipo -verify_arch arm64 "$app/SleepHealth"
+          # An ad hoc signature carries the entitlement request without personal signing assets.
+          codesign --force --sign - --entitlements SleepHealth.entitlements "$app"
+          codesign --verify --strict "$app"
+          codesign -d --entitlements - "$app" > "$RUNNER_TEMP/entitlements.plist"
+          test "$(/usr/libexec/PlistBuddy -c 'Print :com.apple.developer.healthkit' "$RUNNER_TEMP/entitlements.plist")" = true
+          ditto -c -k --norsrc --keepParent Payload SleepHealth.ipa
+          unzip -tq SleepHealth.ipa
+          shasum -a 256 SleepHealth.ipa
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: SleepHealth-IPA
+          path: SleepHealth.ipa
+          if-no-files-found: error
+          retention-days: 3
+          compression-level: 0
