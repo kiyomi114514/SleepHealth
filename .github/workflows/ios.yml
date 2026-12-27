@@ -41,10 +41,13 @@ jobs:
         run: |
           set -euo pipefail
           node tests/data.mjs
+          node tests/icon.mjs
           swiftc -swift-version 6 SleepHealth/SleepAnalysis.swift SleepHealth/DemoData.swift tests/main.swift -o "$RUNNER_TEMP/analysis"
           "$RUNNER_TEMP/analysis"
           swiftc -swift-version 6 SleepHealth/Advisor.swift tests/AdvisorChecks.swift -o "$RUNNER_TEMP/advisor"
           "$RUNNER_TEMP/advisor"
+          swiftc -swift-version 6 SleepHealth/SleepAnalysis.swift SleepHealth/DemoData.swift SleepHealth/Advisor.swift SleepHealth/SleepSummary.swift tests/SummaryChecks.swift -o "$RUNNER_TEMP/summary"
+          "$RUNNER_TEMP/summary"
           swiftc -swift-version 6 SleepHealth/AppUpdates.swift tests/UpdateChecks.swift -o "$RUNNER_TEMP/updates"
           "$RUNNER_TEMP/updates"
           swiftc -swift-version 6 SleepHealth/HealthReadFailure.swift tests/PermissionChecks.swift -o "$RUNNER_TEMP/permissions"
@@ -63,6 +66,9 @@ jobs:
           test "$(plutil -extract CFBundleIdentifier raw "$app/Info.plist")" = com.kiyomi114514.SleepHealth
           test "$(plutil -extract DTPlatformName raw "$app/Info.plist")" = iphoneos
           test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleURLTypes:0:CFBundleURLSchemes:0' "$app/Info.plist")" = sleephealth
+          test -f "$app/Assets.car"
+          test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIcons:CFBundlePrimaryIcon:CFBundleIconName' "$app/Info.plist")" = AppIcon
+          xcrun assetutil --info "$app/Assets.car" | grep -Eq '"Name"[[:space:]]*:[[:space:]]*"AppIcon"'
           lipo "$app/SleepHealth" -verify_arch arm64
           # An ad hoc signature carries the entitlement request without personal signing assets.
           codesign --force --sign - --entitlements SleepHealth.entitlements "$app"

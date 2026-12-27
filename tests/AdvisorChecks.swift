@@ -45,8 +45,21 @@ private final class StubTransport: AdvisorTransport {
         try check(req.value(forHTTPHeaderField: "Authorization") == "Bearer sk-synthetic-test", "req auth")
         let body = try JSONSerialization.jsonObject(with: req.httpBody ?? Data()) as? [String: Any]
         let msgs = body?["messages"] as? [[String: String]]
-        try check(body?["model"] as? String == "deepseek-flash" && body?["stream"] as? Bool == false && body?["max_tokens"] as? Int == 600 && (body?["thinking"] as? [String: String])?["type"] == "disabled", "req body")
+        try check(body?["model"] as? String == "deepseek-flash" && body?["stream"] as? Bool == false && body?["max_tokens"] as? Int == AdvisorCodec.maxOutputTokens && (body?["thinking"] as? [String: String])?["type"] == "disabled", "req body")
         try check(msgs?.count == 2 && msgs?[0]["role"] == "system" && (msgs?[1]["content"] ?? "").contains("7h30m\n较稳") && !(msgs?[1]["content"] ?? "").contains("\u{0007}"), "req msgs")
+        // 1b. 多轮历史上下文截断与清洗
+        let history = [
+            AdvisorHistoryTurn(question: "问题1", answer: "回答1"),
+            AdvisorHistoryTurn(question: "问题2\u{0007}", answer: "回答2"),
+            AdvisorHistoryTurn(question: "问题3", answer: "回答3"),
+            AdvisorHistoryTurn(question: "问题4", answer: "回答4"),
+        ]
+        let multiReq = try AdvisorCodec.makeURLRequest(question: "继续追问", summary: "摘要内容", history: history, apiKey: "sk-synthetic-test")
+        let multiBody = try JSONSerialization.jsonObject(with: multiReq.httpBody ?? Data()) as? [String: Any]
+        let multiMsgs = multiBody?["messages"] as? [[String: String]]
+        try check(multiMsgs?.count == 1 + AdvisorCodec.maxHistoryTurns * 2 + 1, "multi history cap")
+        try check(multiMsgs?[1]["content"] == "问题2" && multiMsgs?[6]["content"] == "回答4", "multi history order & sanitize")
+        try check((multiMsgs?[7]["content"] ?? "").contains("继续追问"), "multi current question")
         let okJSON = Data(#"{"object":"chat.completion","choices":[{"message":{"role":"assistant","content":" 规律\u0007\r\n继续保持 "},"finish_reason":"stop"}]}"#.utf8)
         let (okAdv, okCalls) = try await runSend { _ in (okJSON, http(200)) }
         try check(okCalls == 1 && okAdv.reply == "规律\n继续保持" && okAdv.error == nil, "decode ok")

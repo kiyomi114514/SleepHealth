@@ -61,24 +61,32 @@ enum AdvisorError: Error, Equatable, Sendable, LocalizedError {
 
 // MARK: - Pure Request Assembly & Response Parsing (Synthetic-Test Friendly)
 
+struct AdvisorHistoryTurn: Equatable, Sendable {
+    let question: String
+    let answer: String
+}
+
 enum AdvisorCodec: Sendable {
     static let endpointURL = URL(string: "https://api.deepseek.com/chat/completions")!
     static let modelID = "deepseek-flash"
-    static let maxOutputTokens = 600
-    static let requestTimeout: TimeInterval = 20
+    static let maxOutputTokens = 1_000
+    static let requestTimeout: TimeInterval = 30
     static let maxAPIKeyLength = 512
     static let maxQuestionLength = 500
-    static let maxSummaryLength = 2_000
+    static let maxSummaryLength = 3_000
+    static let maxHistoryTurns = 3
+    static let maxHistoryAnswerLength = 900
     static let maxResponseBytes = 256 * 1024
-    static let maxReplyLength = 2_000
+    static let maxReplyLength = 4_000
 
     static let systemPrompt = """
-    你是睡眠健康应用的文字解读助手，仅使用简体中文回答。
+    你是「眠记」的个人睡眠分析顾问，仅使用简体中文回答。
     规则：
-    1. 只能依据用户本次提供的最少睡眠统计摘要回答，不得编造、推测或改写本地统计数据、时长、评分和日期。
-    2. 不作医学诊断，不提供药物或临床治疗建议；若提及长期严重失眠、呼吸暂停或其他不适，请提醒咨询专业医生。
-    3. 当摘要中缺少阶段、基线或部分日期数据时，明确说明依据局限，不将缺失记录视为零睡眠。
-    4. 回答保持简洁、客观、纯文本，重点说明规律观察与可执行的生活作息建议，不输出多余寒暄。
+    1. 充分结合用户本次提供的结构化睡眠摘要与当前会话上下文进行分析：综合时长、个人目标、入睡与醒来规律、睡眠阶段占比、夜间清醒、零星小睡、7天与30天基线及工作日/周末差异，指出最值得关注的亮点与短板，并给出 2–3 条今晚或本周可直接落地的作息建议。
+    2. 严守事实边界：只能依据用户本次提供的统计摘要与上下文作答，不得编造、推测或改写本地统计数据、时长、评分和日期。
+    3. 坦诚说明局限：当摘要中缺少睡眠阶段、清醒记录、起止钟点或部分日期缺测时，明确说明依据局限，不将缺失记录视为零睡眠或无夜醒。
+    4. 安全底线：不作医学诊断，不提供药物或临床治疗建议；若提及长期严重失眠、打鼾伴呼吸暂停、白天极度嗜睡或其他明显不适，请提醒咨询专业医生。
+    5. 排版清晰：直接输出纯文本，不要使用 Markdown 星号加粗（**）或井号标题（###）；可用【结论】、【规律与结构】、【今晚建议】等简短分段，重点明确、不输出多余寒暄。
     """
 
     struct RequestPayload: Encodable, Equatable, Sendable {
@@ -144,9 +152,27 @@ enum AdvisorCodec: Sendable {
         return trimmed
     }
 
-    static func makePayload(question: String, summary: String) throws(AdvisorError) -> RequestPayload {
+    static func makePayload(
+        question: String,
+        summary: String,
+        history: [AdvisorHistoryTurn] = []
+    ) throws(AdvisorError) -> RequestPayload {
         let cleanQuestion = try normalizeInput(question, maxLength: maxQuestionLength)
         let cleanSummary = try normalizeInput(summary, maxLength: maxSummaryLength)
+
+        var messages: [RequestPayload.Message] = [
+            .init(role: "system", content: systemPrompt),
+        ]
+
+        for turn in history.suffix(maxHistoryTurns) {
+            let priorQ = sanitizeControlCharacters(in: turn.question)
+                .trimmingCharacters(in: .whitespacesAndNewlines)
+            let priorA = sanitizeControlCharacters(in: turn.answer)
+                .trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !priorQ.isEmpty, !priorA.isEmpty else { continue }
+            messages.append(.init(role: "user", content: String(priorQ.prefix(maxQuestionLength))))
+            messages.append(.init(role: "assistant", content: String(priorA.prefix(maxHistoryAnswerLength))))
+        }
 
         let userContent = """
         睡眠统计摘要：
@@ -155,13 +181,11 @@ enum AdvisorCodec: Sendable {
         用户问题：
         \(cleanQuestion)
         """
+        messages.append(.init(role: "user", content: userContent))
 
         return RequestPayload(
             model: modelID,
-            messages: [
-                .init(role: "system", content: systemPrompt),
-                .init(role: "user", content: userContent),
-            ],
+            messages: messages,
             stream: false,
             maxTokens: maxOutputTokens,
             thinking: .init(type: "disabled")
@@ -171,13 +195,14 @@ enum AdvisorCodec: Sendable {
     static func makeURLRequest(
         question: String,
         summary: String,
+        history: [AdvisorHistoryTurn] = [],
         apiKey: String
     ) throws(AdvisorError) -> URLRequest {
         guard endpointURL.scheme == "https", endpointURL.host == "api.deepseek.com" else {
             throw .serverError
         }
         let validatedKey = try validateAPIKey(apiKey)
-        let payload = try makePayload(question: question, summary: summary)
+        let payload = try makePayload(question: question, summary: summary, history: history)
 
         let bodyData: Data
         do {
@@ -477,10 +502,16 @@ struct DeepSeekHTTPTransport: AdvisorTransport {
 @MainActor
 @Observable
 final class Advisor {
+    private static let enabledPrefKey = "com.kiyomi114514.SleepHealth.advisor.enabled"
+    private static let includeClockPrefKey = "com.kiyomi114514.SleepHealth.advisor.includeClock"
+
     let isDemo: Bool
 
     @ObservationIgnored
     private var _isEnabled: Bool = false
+
+    @ObservationIgnored
+    private var _includeClock: Bool = true
 
     var enabled: Bool {
         get {
@@ -498,8 +529,27 @@ final class Advisor {
             withMutation(keyPath: \.enabled) {
                 _isEnabled = resolved
             }
+            if !isDemo {
+                defaults?.set(resolved, forKey: Self.enabledPrefKey)
+            }
             if !resolved {
                 cancel()
+            }
+        }
+    }
+
+    var includeClock: Bool {
+        get {
+            access(keyPath: \.includeClock)
+            return _includeClock
+        }
+        set {
+            guard newValue != _includeClock else { return }
+            withMutation(keyPath: \.includeClock) {
+                _includeClock = newValue
+            }
+            if !isDemo {
+                defaults?.set(newValue, forKey: Self.includeClockPrefKey)
             }
         }
     }
@@ -521,23 +571,35 @@ final class Advisor {
     @ObservationIgnored
     private let transport: any AdvisorTransport
 
+    @ObservationIgnored
+    private let defaults: UserDefaults?
+
     convenience init(isDemo: Bool) {
         self.init(
             isDemo: isDemo,
             keyStore: KeychainAdvisorKeyStore(),
-            transport: DeepSeekHTTPTransport()
+            transport: DeepSeekHTTPTransport(),
+            defaults: isDemo ? nil : .standard
         )
     }
 
     init(
         isDemo: Bool,
         keyStore: any AdvisorKeyStore,
-        transport: any AdvisorTransport
+        transport: any AdvisorTransport,
+        defaults: UserDefaults? = nil
     ) {
         self.isDemo = isDemo
         self.keyStore = keyStore
         self.transport = transport
+        self.defaults = isDemo ? nil : defaults
         self.hasKey = isDemo ? false : keyStore.exists()
+        if !isDemo, let defaults {
+            self._isEnabled = defaults.bool(forKey: Self.enabledPrefKey)
+            if defaults.object(forKey: Self.includeClockPrefKey) != nil {
+                self._includeClock = defaults.bool(forKey: Self.includeClockPrefKey)
+            }
+        }
     }
 
     deinit {
@@ -585,7 +647,11 @@ final class Advisor {
     }
 
     /// 仅在 UI 展示最少统计摘要并由用户逐次确认发送后调用。
-    func send(question: String, summary: String) {
+    func send(
+        question: String,
+        summary: String,
+        history: [AdvisorHistoryTurn] = []
+    ) {
         cancelActiveTask()
 
         guard !isDemo else {
@@ -621,6 +687,7 @@ final class Advisor {
             request = try AdvisorCodec.makeURLRequest(
                 question: question,
                 summary: summary,
+                history: history,
                 apiKey: storedKey
             )
         } catch let advisorError {

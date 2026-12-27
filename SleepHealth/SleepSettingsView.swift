@@ -164,7 +164,18 @@ struct SleepSettingsView: View {
                     Toggle(isOn: $advisor.enabled) {
                         VStack(alignment: .leading, spacing: 2) {
                             Text("启用 DeepSeek 睡眠解读")
-                            Text("默认关闭，每次发送前需预览并手动确认")
+                            Text("开启状态仅本机保存，每次发送前仍需完整预览并手动确认")
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                        }
+                    }
+                    .tint(SleepTheme.accent)
+                    .disabled(store.isDemo)
+
+                    Toggle(isOn: $advisor.includeClock) {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("摘要附带入睡/醒来钟点")
+                            Text("用于分析作息规律与波动；逐分钟时间线永不发送")
                                 .font(.caption)
                                 .foregroundStyle(.secondary)
                         }

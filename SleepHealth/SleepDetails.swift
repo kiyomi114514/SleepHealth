@@ -311,6 +311,8 @@ private struct SleepDetailContent: View {
                     }
                 }
 
+                detailAdvisorCard(day: day)
+
                 ClassificationView()
             }
             .padding(.horizontal, 16)
@@ -585,6 +587,42 @@ private struct SleepDetailContent: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
+    }
+
+    private func detailAdvisorCard(day: SleepDay) -> some View {
+        Button {
+            let question = day.night != nil
+                ? "结合这晚的主睡眠时长、阶段占比、夜醒、小睡与近 7/30 天基线，深度评估这晚睡得怎么样，并给出今晚作息建议。"
+                : "这晚缺少夜间主睡眠记录，结合此前 7/30 天基线与当天小睡情况，帮我分析近期节律并给今晚建议。"
+            store.askAdvisor(scope: .night, question: question, fromSheet: true)
+        } label: {
+            SheetCard {
+                HStack(spacing: 12) {
+                    Image(systemName: "sparkles")
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(SleepTheme.accent)
+                        .frame(width: 34, height: 34)
+                        .background(SleepTheme.soft, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(store.canUseRemoteAdvisor ? "让 DeepSeek 深度分析这晚" : "前往 AI 顾问解读这晚")
+                            .font(.subheadline.weight(.semibold))
+                            .foregroundStyle(.primary)
+                        Text(store.canUseRemoteAdvisor ? "携带阶段、夜醒与 7/30 天基线摘要，发送前完整预览" : "查看本机结构化摘要与作息建议")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+
+                    Spacer(minLength: 4)
+
+                    Image(systemName: "chevron.right")
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(.tertiary)
+                }
+            }
+        }
+        .buttonStyle(.plain)
     }
 }
 
@@ -1291,13 +1329,19 @@ private struct SleepReportSheet: View {
                 }
 
                 Button {
-                    store.tab = 2
+                    let question = day.night != nil
+                        ? "基于这份睡眠报告对应的当晚阶段、夜醒、小睡及 7/30 天基线，给出深入复盘与今晚可执行作息建议。"
+                        : "当晚缺少夜间记录，请结合近 7/30 天基线与当天小睡情况帮我分析近期睡眠状态。"
+                    store.askAdvisor(scope: .night, question: question, fromSheet: true)
                     dismiss()
                 } label: {
-                    Label("问问 AI 顾问", systemImage: "sparkles")
-                        .font(.headline)
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 6)
+                    Label(
+                        store.canUseRemoteAdvisor ? "让 DeepSeek 深度解读这份报告" : "问问 AI 顾问",
+                        systemImage: "sparkles"
+                    )
+                    .font(.headline)
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 6)
                 }
                 .buttonStyle(.borderedProminent)
                 .tint(SleepTheme.accent)

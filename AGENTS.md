@@ -34,15 +34,16 @@
 
 ### 标准构建与下载流程
 
-1. **本地原型与数据自测**：
+1. **本地原型、数据与图标自测**：
    - 修改原型后执行 `node prototype/build.mjs` 生成单文件 `SleepHealth-交互设计稿-V1.html`。
    - 执行 `node tests/data.mjs` 验证 90 天合成数据与口径。
+   - 执行 `node tests/icon.mjs` 校验 `SleepHealth/Assets.xcassets`（默认不透明 RGB、深色透明 RGBA、色调不透明灰度 1024×1024 图标、`AccentColor` 及 `project.pbxproj` 配置）。
 2. **提交与推送源码**：
    - 更新 `SleepHealth.xcodeproj/project.pbxproj` 中的 `MARKETING_VERSION` 与 `CURRENT_PROJECT_VERSION`（如需发新版本）。
    - 提交消息末尾附 `[skip ci]`，推送到 `origin/main`（不自动触发编译）。
 3. **手动触发云编译并下载 IPA**：
    - 触发工作流：`gh workflow run ios.yml -R kiyomi114514/SleepHealth -f runner=macos-26-intel`（或在 GitHub Actions 页面手动运行 `Build SleepHealth IPA`）。
-   - 查看状态与日志：`gh run list -R kiyomi114514/SleepHealth --limit 5`、`gh run view <run-id> -R kiyomi114514/SleepHealth --log`。工作流会自动编译 `Release` `arm64` 真机包、提取 `Metadata.appintents`、运行 6 项离线检查（`data.mjs`、`main.swift`、`AdvisorChecks.swift`、`UpdateChecks.swift`、`PermissionChecks.swift`、`ImportChecks.swift`）、校验无 `embedded.mobileprovision`、保留 `sleephealth` URL Scheme 且临时签名含 `com.apple.developer.healthkit`，并输出 `SleepHealth.ipa` 的 SHA-256。
+   - 查看状态与日志：`gh run list -R kiyomi114514/SleepHealth --limit 5`、`gh run view <run-id> -R kiyomi114514/SleepHealth --log`。工作流会自动编译 `Release` `arm64` 真机包、编译 `Assets.xcassets` 为 `Assets.car`、提取 `Metadata.appintents`、运行 8 项离线检查（`data.mjs`、`icon.mjs`、`main.swift`、`AdvisorChecks.swift`、`SummaryChecks.swift`、`UpdateChecks.swift`、`PermissionChecks.swift`、`ImportChecks.swift`）、校验 `Assets.car` 与 `CFBundleIconName == AppIcon`、校验无 `embedded.mobileprovision`、保留 `sleephealth` URL Scheme 且临时签名含 `com.apple.developer.healthkit`，并输出 `SleepHealth.ipa` 的 SHA-256。
    - 免费侧载兼容说明：免费 Apple ID 通过 Sideloadly / SideStore 重签会剥离 `com.apple.developer.healthkit`；0.1.2 起内置「快捷指令 / 文件导入」（`AppIntents` + `sleephealth://import` + `export.xml`），无需健康签名权限即可本地同步睡眠数据。
    - 下载产物：`gh run download <run-id> -R kiyomi114514/SleepHealth -n SleepHealth-IPA -D <目标目录>`，并核对本地 SHA-256、版本号（`CFBundleShortVersionString` / `CFBundleVersion`）及权限字段与构建日志一致。
 4. **文档与发布边界**：

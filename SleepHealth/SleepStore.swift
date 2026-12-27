@@ -21,6 +21,7 @@ final class SleepStore {
     var tab = 0
     private(set) var revision = 0
     var sheet: SleepSheet?
+    var pendingAdvisorTrigger: AdvisorRequestTrigger?
     let isDemo: Bool
     let advisor: Advisor
     private(set) var goal = 480
@@ -35,6 +36,15 @@ final class SleepStore {
     private(set) var storageWarning: String?
     var hasImportedData: Bool { !(importedArchive?.records.isEmpty ?? true) }
     var hasDataSource: Bool { connected || hasImportedData }
+    var canUseRemoteAdvisor: Bool { !isDemo && advisor.enabled && advisor.hasKey }
+    var sourceSummaryLabel: String {
+        if isDemo { return "模拟演示数据" }
+        if connected { return "Apple 健康（只读）" }
+        if let archive = importedArchive, !archive.records.isEmpty {
+            return "本地导入（\(archive.sourceName)）"
+        }
+        return "尚未连接数据源"
+    }
     var day: SleepDay { days[index] }
     var sessions: [SleepSession] { day.sessions }
     var isFirst: Bool { index == 0 }
@@ -399,13 +409,44 @@ final class SleepStore {
         }
     }
 
+    func askAdvisor(
+        scope: AdvisorScope,
+        question: String,
+        autoPreview: Bool = true,
+        fromSheet: Bool = false
+    ) {
+        let trimmed = question.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return }
+        let hadSheet = fromSheet || sheet != nil
+        sheet = nil
+        pendingAdvisorTrigger = AdvisorRequestTrigger(
+            scope: scope,
+            question: String(trimmed.prefix(AdvisorCodec.maxQuestionLength)),
+            autoPreview: autoPreview,
+            fromSheet: hadSheet
+        )
+        tab = 2
+    }
+
+    func consumeAdvisorTrigger() -> AdvisorRequestTrigger? {
+        guard let trigger = pendingAdvisorTrigger else { return nil }
+        pendingAdvisorTrigger = nil
+        return trigger
+    }
+
+    func summary(scope: AdvisorScope, includeClock: Bool? = nil) -> String {
+        SleepSummary.build(
+            days: days,
+            index: index,
+            goal: goal,
+            scope: scope,
+            sourceLabel: sourceSummaryLabel,
+            includeClock: includeClock ?? advisor.includeClock,
+            calendar: calendar
+        )
+    }
+
     func summary(recent: Bool) -> String {
-        if recent {
-            let nights = days.prefix(index + 1).suffix(7).compactMap { $0.night?.minutes }
-            guard let mean = SleepAnalysis.mean(nights) else { return "所选时段暂无主睡眠记录。" }
-            return "最近 \(min(7, index + 1)) 天共 \(nights.count) 晚有记录，平均主睡眠 \(duration(mean))，个人目标 \(duration(goal))。"
-        }
-        guard let night = day.night else { return "当晚暂无主睡眠记录。" }
-        return "当晚已记录主睡眠 \(duration(night.minutes))，个人目标 \(duration(goal))。\(day.reason)。"
+        summary(scope: recent ? .week : .night)
     }
 }

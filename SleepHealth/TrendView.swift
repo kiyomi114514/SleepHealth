@@ -64,6 +64,8 @@ struct TrendView: View {
 
                     comparisonSection
 
+                    advisorTrendCard
+
                     footnoteSection
                 }
                 .padding(.horizontal, 16)
@@ -384,6 +386,53 @@ struct TrendView: View {
                     .foregroundStyle(.secondary)
             }
         }
+    }
+
+    private var advisorTrendCard: some View {
+        let targetScope: AdvisorScope = range == .week ? .week : .month
+        let title = store.canUseRemoteAdvisor
+            ? "让 DeepSeek 复盘\(targetScope.label)趋势"
+            : "用 AI 顾问解读\(targetScope.label)趋势"
+        let subtitle = targetScope == .week
+            ? "附带有效晚数、缺测日、阶段均值与作息波动，发送前完整预览"
+            : "附带 30 天均值变化、工作日/周末时差与近 7 晚明细，发送前完整预览"
+        let prompt = targetScope == .week
+            ? "全面复盘近 7 天的睡眠时长、作息波动、阶段结构与缺测情况，指出最主要短板并给出下周可执行调整建议。"
+            : "分析近 30 天的睡眠趋势变化、工作日与周末作息时差、目标达成率与作息稳定性，总结最值得先改善的 2 个习惯。"
+
+        return Button {
+            if !store.days.isEmpty {
+                store.select(store.days.count - 1)
+            }
+            store.askAdvisor(scope: targetScope, question: prompt)
+        } label: {
+            TrendCard {
+                HStack(spacing: 12) {
+                    Image(systemName: "sparkles")
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(SleepTheme.accent)
+                        .frame(width: 36, height: 36)
+                        .background(SleepTheme.soft, in: RoundedRectangle(cornerRadius: 11, style: .continuous))
+
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text(title)
+                            .font(.subheadline.weight(.semibold))
+                            .foregroundStyle(.primary)
+                        Text(subtitle)
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+
+                    Spacer(minLength: 4)
+
+                    Image(systemName: "chevron.right")
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(.tertiary)
+                }
+            }
+        }
+        .buttonStyle(.plain)
     }
 
     private var footnoteSection: some View {

@@ -105,7 +105,14 @@ private struct SleepHomeTabView: View {
 
                     TipReportBar(
                         day: day,
-                        onOpenReport: { store.sheet = .report }
+                        canUseDeepSeek: store.canUseRemoteAdvisor,
+                        onOpenReport: { store.sheet = .report },
+                        onAskDeepSeek: {
+                            let question = day.night != nil
+                                ? "结合这晚的主睡眠时长、阶段结构、夜醒、小睡与近 7/30 天基线，给出清晰的睡眠评估和今晚可执行作息建议。"
+                                : "这晚缺少夜间主睡眠记录，结合此前 7/30 天基线与当天小睡情况，帮我分析近期节律并给今晚建议。"
+                            store.askAdvisor(scope: .night, question: question)
+                        }
                     )
                 }
                 .padding(.horizontal, 16)
@@ -708,7 +715,9 @@ private struct NapsSummaryCard: View {
 
 private struct TipReportBar: View {
     let day: SleepDay
+    let canUseDeepSeek: Bool
     let onOpenReport: () -> Void
+    let onAskDeepSeek: () -> Void
 
     var body: some View {
         let hasTip = day.night != nil && !day.tip.isEmpty
@@ -717,42 +726,63 @@ private struct TipReportBar: View {
             ? day.tip
             : (day.tip.isEmpty ? "这晚缺少记录，查看近期睡眠时长。" : day.tip)
 
-        Button(action: onOpenReport) {
-            HStack(spacing: 10) {
-                Image(systemName: "sparkles")
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(SleepTheme.accent)
-                    .frame(width: 34, height: 34)
-                    .background(
-                        RoundedRectangle(cornerRadius: 11, style: .continuous)
-                            .fill(SleepTheme.accent.opacity(0.13))
-                    )
-                    .accessibilityHidden(true)
-
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(tag)
-                        .font(.footnote.weight(.semibold))
+        HStack(spacing: 10) {
+            Button(action: onOpenReport) {
+                HStack(spacing: 10) {
+                    Image(systemName: "sparkles")
+                        .font(.subheadline.weight(.semibold))
                         .foregroundStyle(SleepTheme.accent)
-                    Text(message)
-                        .font(.subheadline)
-                        .foregroundStyle(SleepTheme.ink)
-                        .multilineTextAlignment(.leading)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
+                        .frame(width: 34, height: 34)
+                        .background(
+                            RoundedRectangle(cornerRadius: 11, style: .continuous)
+                                .fill(SleepTheme.accent.opacity(0.13))
+                        )
+                        .accessibilityHidden(true)
 
-                Image(systemName: "arrow.right")
-                    .font(.subheadline.weight(.medium))
-                    .foregroundStyle(SleepTheme.muted.opacity(0.72))
-                    .accessibilityHidden(true)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(tag)
+                            .font(.footnote.weight(.semibold))
+                            .foregroundStyle(SleepTheme.accent)
+                        Text(message)
+                            .font(.subheadline)
+                            .foregroundStyle(SleepTheme.ink)
+                            .multilineTextAlignment(.leading)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                }
+                .contentShape(Rectangle())
             }
-            .padding(.vertical, 10)
-            .padding(.horizontal, 12)
-            .frame(maxWidth: .infinity, minHeight: 60, alignment: .leading)
-            .sleepCardSurface(cornerRadius: 20)
+            .buttonStyle(.plain)
+            .accessibilityHint("轻点查看睡眠报告")
+
+            if canUseDeepSeek {
+                Button(action: onAskDeepSeek) {
+                    Text("深度解读")
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(SleepTheme.accent)
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 7)
+                        .background(SleepTheme.soft, in: Capsule())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("用 DeepSeek 深度解读这晚睡眠")
+            } else {
+                Button(action: onOpenReport) {
+                    Image(systemName: "arrow.right")
+                        .font(.subheadline.weight(.medium))
+                        .foregroundStyle(SleepTheme.muted.opacity(0.72))
+                        .frame(width: 28, height: 28)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityHidden(true)
+            }
         }
-        .buttonStyle(SleepCardButtonStyle())
-        .accessibilityHint("轻点查看睡眠报告")
+        .padding(.vertical, 10)
+        .padding(.horizontal, 12)
+        .frame(maxWidth: .infinity, minHeight: 60, alignment: .leading)
+        .sleepCardSurface(cornerRadius: 20)
     }
 }
 
