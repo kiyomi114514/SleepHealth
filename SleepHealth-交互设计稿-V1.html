@@ -1,0 +1,2532 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<title>眠记 · 睡眠分析</title>
+<style>:root {
+  color-scheme: light dark;
+  --bg: #f3f5fa;
+  --card: #ffffff;
+  --ink: #12141c;
+  --muted: #646b7e;
+  --line: rgba(18, 20, 28, 0.075);
+  --accent: #5b57e6;
+  --soft: rgba(91, 87, 230, 0.09);
+  --hero: #e9e9ff;
+  --hero-line: rgba(91, 87, 230, 0.12);
+  --hero-unit: rgba(18, 20, 28, 0.68);
+  --bar-bg: rgba(243, 245, 250, 0.78);
+  --pill-bg: rgba(18, 20, 28, 0.045);
+  --glass-bg: rgba(255, 255, 255, 0.74);
+  --glass-line: rgba(255, 255, 255, 0.82);
+  --glass-shadow: 0 12px 34px rgba(18, 22, 46, 0.12), 0 2px 6px rgba(18, 22, 46, 0.06), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  --nap: #e0780c;
+  --nap-soft: rgba(245, 148, 28, 0.13);
+  --shadow-sm: 0 1px 2px rgba(18, 22, 46, 0.03), 0 8px 24px rgba(18, 22, 46, 0.035);
+  --shadow-hover: 0 2px 6px rgba(18, 22, 46, 0.05), 0 14px 32px rgba(18, 22, 46, 0.075);
+  --shadow-pill: 0 1px 3px rgba(18, 22, 46, 0.08), 0 4px 12px rgba(18, 22, 46, 0.05);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0c0d14;
+    --card: #161823;
+    --ink: #f3f4fa;
+    --muted: #969db3;
+    --line: rgba(255, 255, 255, 0.095);
+    --accent: #817eff;
+    --soft: rgba(129, 126, 255, 0.16);
+    --hero: #232341;
+    --hero-line: rgba(164, 162, 255, 0.14);
+    --hero-unit: rgba(243, 244, 250, 0.72);
+    --bar-bg: rgba(12, 13, 20, 0.78);
+    --pill-bg: rgba(255, 255, 255, 0.065);
+    --glass-bg: rgba(26, 28, 42, 0.74);
+    --glass-line: rgba(255, 255, 255, 0.14);
+    --glass-shadow: 0 14px 36px rgba(0, 0, 0, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+    --nap: #ffa133;
+    --nap-soft: rgba(255, 161, 51, 0.17);
+    --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.24), 0 10px 26px rgba(0, 0, 0, 0.2);
+    --shadow-hover: 0 4px 10px rgba(0, 0, 0, 0.34), 0 16px 36px rgba(0, 0, 0, 0.32);
+    --shadow-pill: 0 2px 8px rgba(0, 0, 0, 0.34);
+  }
+}
+
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  background: var(--bg);
+}
+
+body {
+  margin: 0;
+  min-height: 100dvh;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, sans-serif;
+  font-size: 15px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+
+button, input, textarea, select {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+button:focus-visible, [tabindex]:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+button:disabled {
+  cursor: not-allowed;
+}
+
+#app {
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+}
+
+main {
+  width: 100%;
+  max-width: 1040px;
+  margin: 0 auto;
+  padding: 28px 24px 56px;
+  flex: 1;
+}
+
+/* Shared Utility Classes */
+.card {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 22px;
+  padding: 20px 22px;
+  box-shadow: var(--shadow-sm);
+}
+
+.muted {
+  color: var(--muted);
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.iconbtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--card);
+  color: var(--ink);
+  flex-shrink: 0;
+  box-shadow: 0 1px 2px rgba(18, 22, 46, 0.04);
+  transition: background 0.18s ease, border-color 0.18s ease, color 0.18s ease, transform 0.15s ease;
+}
+
+.iconbtn svg {
+  display: block;
+  flex-shrink: 0;
+}
+
+@media (hover: hover) {
+  .iconbtn:hover:not(:disabled) {
+    background: var(--soft);
+    border-color: transparent;
+    color: var(--accent);
+  }
+}
+
+.iconbtn:active:not(:disabled) {
+  transform: scale(0.94);
+}
+
+.iconbtn:disabled {
+  opacity: 0.36;
+}
+
+.primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 0 18px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: #ffffff;
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  transition: filter 0.18s ease, transform 0.15s ease, opacity 0.18s ease;
+}
+
+@media (hover: hover) {
+  .primary:hover:not(:disabled) {
+    filter: brightness(1.07);
+  }
+}
+
+.primary:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+.primary:disabled {
+  opacity: 0.45;
+}
+
+/* Global Topbar & Navigation */
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+}
+
+.topbar::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--bar-bg);
+  backdrop-filter: blur(18px) saturate(160%);
+  -webkit-backdrop-filter: blur(18px) saturate(160%);
+  border-bottom: 1px solid var(--line);
+  z-index: -1;
+  pointer-events: none;
+}
+
+.topbar-in {
+  max-width: 1040px;
+  margin: 0 auto;
+  padding: 12px 24px;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 16px;
+}
+
+.brand {
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  user-select: none;
+}
+
+.brand-mark {
+  position: relative;
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  background: linear-gradient(145deg, #756dff 0%, #524ae0 100%);
+  color: #ffffff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  box-shadow: 0 4px 12px rgba(91, 87, 230, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.28);
+}
+
+.brand-moon {
+  display: inline-flex;
+  transform: translate(-1.5px, 1.5px);
+}
+
+.brand-moon svg,
+.brand-star svg {
+  display: block;
+}
+
+.brand-star {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  display: inline-flex;
+  opacity: 0.95;
+}
+
+.brand-name {
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  color: var(--ink);
+  white-space: nowrap;
+}
+
+.nav {
+  justify-self: center;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 4px;
+  border-radius: 999px;
+  background: var(--pill-bg);
+  border: 1px solid var(--line);
+}
+
+.nav-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 15px;
+  border-radius: 999px;
+  font-size: 13.5px;
+  font-weight: 500;
+  color: var(--muted);
+  white-space: nowrap;
+  transition: background 0.2s ease, color 0.2s ease, box-shadow 0.2s ease, transform 0.15s ease;
+}
+
+.nav-btn svg {
+  display: block;
+  flex-shrink: 0;
+}
+
+@media (hover: hover) {
+  .nav-btn:hover:not(.on) {
+    color: var(--ink);
+  }
+}
+
+.nav-btn.on {
+  background: var(--card);
+  color: var(--ink);
+  font-weight: 600;
+  box-shadow: var(--shadow-pill);
+}
+
+.nav-btn.on svg {
+  color: var(--accent);
+}
+
+.nav-btn:active {
+  transform: scale(0.97);
+}
+
+.top-end {
+  justify-self: end;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.sim-tag {
+  display: inline-flex;
+  align-items: center;
+  height: 26px;
+  padding: 0 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--muted);
+  background: var(--pill-bg);
+  border: 1px solid var(--line);
+  white-space: nowrap;
+  user-select: none;
+}
+
+/* Home Header & Date Control */
+.page-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 16px;
+  flex-wrap: wrap;
+  margin-bottom: 18px;
+}
+
+.page-title {
+  margin: 0;
+  font-size: 26px;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.025em;
+  color: var(--ink);
+}
+
+.date-ctl {
+  display: inline-flex;
+  align-items: center;
+  height: 38px;
+  padding: 3px;
+  border-radius: 999px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow-sm);
+  max-width: 100%;
+}
+
+.date-nav,
+.date-pick {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 30px;
+  border-radius: 999px;
+  color: var(--ink);
+  transition: background 0.18s ease, color 0.18s ease, opacity 0.18s ease;
+}
+
+.date-nav {
+  width: 30px;
+  color: var(--muted);
+  flex-shrink: 0;
+}
+
+.date-pick {
+  gap: 6px;
+  padding: 0 11px;
+  font-size: 13.5px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.date-nav svg,
+.date-pick svg {
+  display: block;
+  flex-shrink: 0;
+}
+
+.date-pick svg {
+  color: var(--accent);
+}
+
+@media (hover: hover) {
+  .date-nav:hover:not(:disabled),
+  .date-pick:hover {
+    background: var(--soft);
+    color: var(--accent);
+  }
+}
+
+.date-nav:disabled {
+  opacity: 0.28;
+}
+
+/* Hero Card */
+.hero {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-height: 238px;
+  padding: 32px 34px;
+  border-radius: 24px;
+  background: var(--hero);
+  border: 1px solid var(--hero-line);
+  overflow: hidden;
+  text-align: left;
+  color: var(--ink);
+  isolation: isolate;
+  box-shadow: var(--shadow-sm);
+  transition: transform 0.22s ease, box-shadow 0.22s ease, border-color 0.22s ease;
+}
+
+button.hero {
+  cursor: pointer;
+}
+
+@media (hover: hover) {
+  button.hero:hover {
+    transform: translateY(-1px);
+    box-shadow: var(--shadow-hover);
+    border-color: rgba(91, 87, 230, 0.26);
+  }
+  button.hero:hover .hero-more {
+    color: var(--accent);
+  }
+  button.hero:hover .hero-more svg {
+    transform: translateX(3px);
+  }
+}
+
+button.hero:active {
+  transform: scale(0.994);
+}
+
+.scenery {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 63%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 1;
+  overflow: hidden;
+}
+
+.scenery svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.hero-body {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  max-width: 48%;
+  min-width: 0;
+}
+
+.hero-val {
+  display: block;
+  font-size: clamp(40px, 5.2vw, 56px);
+  font-weight: 700;
+  line-height: 1.05;
+  letter-spacing: -0.035em;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+
+.hero-val small {
+  font-size: 0.38em;
+  font-weight: 600;
+  letter-spacing: 0;
+  color: var(--hero-unit);
+  margin: 0 0.2em 0 0.08em;
+}
+
+.hero-val small:last-child {
+  margin-right: 0;
+}
+
+.hero-times {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  margin-top: 16px;
+  font-size: 14px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+
+.hero-time {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+.hero-time svg {
+  display: block;
+  flex-shrink: 0;
+  color: var(--accent);
+}
+
+.hero-sep {
+  width: 1px;
+  height: 12px;
+  background: var(--line);
+}
+
+.hero-reason {
+  display: block;
+  margin: 14px 0 0;
+  font-size: 14.5px;
+  line-height: 1.55;
+  color: var(--muted);
+  max-width: 34ch;
+}
+
+.hero-more {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 16px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted);
+  transition: color 0.18s ease;
+}
+
+.hero-more svg {
+  display: block;
+  transition: transform 0.18s ease;
+}
+
+.hero-empty-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 11px;
+  border-radius: 999px;
+  background: var(--soft);
+  color: var(--accent);
+  font-size: 12.5px;
+  font-weight: 600;
+  margin-bottom: 12px;
+}
+
+.hero-empty-tag svg {
+  display: block;
+}
+
+.hero-empty-title {
+  font-size: 26px;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  line-height: 1.25;
+  color: var(--ink);
+}
+
+/* Middle 60/40 Section */
+.home-grid {
+  display: grid;
+  grid-template-columns: 3fr 2fr;
+  gap: 16px;
+  margin-top: 16px;
+  align-items: stretch;
+}
+
+.card-btn {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  text-align: left;
+  transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+}
+
+@media (hover: hover) {
+  .card-btn:hover {
+    transform: translateY(-1px);
+    box-shadow: var(--shadow-hover);
+    border-color: rgba(91, 87, 230, 0.22);
+  }
+  .card-btn:hover .card-arrow {
+    color: var(--accent);
+    transform: translateX(3px);
+  }
+}
+
+.card-btn:active {
+  transform: scale(0.992);
+}
+
+.card-head,
+.card-head-btn {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+}
+
+.card-head-btn {
+  margin: -4px -6px 14px;
+  padding: 4px 6px;
+  width: calc(100% + 12px);
+  border-radius: 12px;
+  text-align: left;
+  transition: background 0.18s ease;
+}
+
+@media (hover: hover) {
+  .card-head-btn:hover {
+    background: var(--pill-bg);
+  }
+  .card-head-btn:hover .card-arrow {
+    color: var(--accent);
+    transform: translateX(3px);
+  }
+}
+
+.card-title {
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  color: var(--ink);
+}
+
+.card-arrow {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--muted);
+  flex-shrink: 0;
+  transition: color 0.18s ease, transform 0.18s ease;
+}
+
+.card-arrow svg {
+  display: block;
+}
+
+.stages-card {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.stages-body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-width: 0;
+}
+
+.stages-empty {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 12px;
+  margin-top: 14px;
+}
+
+.stages-empty p {
+  margin: 0;
+  font-size: 13.5px;
+}
+
+.stages-ghost {
+  height: 16px;
+  width: 100%;
+  border-radius: 999px;
+  background: var(--pill-bg);
+  border: 1px dashed var(--line);
+}
+
+/* Daytime Naps Card */
+.naps-card {
+  justify-content: space-between;
+  gap: 14px;
+  min-width: 0;
+}
+
+.naps-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+}
+
+.naps-ico {
+  width: 28px;
+  height: 28px;
+  border-radius: 9px;
+  background: var(--nap-soft);
+  color: var(--nap);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.naps-ico svg {
+  display: block;
+}
+
+.naps-summary {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.naps-total {
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+
+.naps-count {
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.nap-list {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  width: 100%;
+  margin-top: auto;
+}
+
+.nap-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 7px 10px;
+  border-radius: 12px;
+  background: var(--pill-bg);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.nap-span {
+  color: var(--ink);
+  font-weight: 500;
+}
+
+.nap-dur {
+  color: var(--muted);
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.nap-more {
+  display: block;
+  font-size: 12.5px;
+  color: var(--muted);
+  padding: 2px 4px 0;
+}
+
+.naps-empty {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: auto 0;
+  padding: 6px 0 4px;
+}
+
+.naps-zero {
+  font-size: 18px;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  color: var(--ink);
+}
+
+.naps-sub {
+  font-size: 13px;
+  color: var(--muted);
+}
+
+/* Bottom AI Tip Row */
+.tip-bar {
+  margin-top: 16px;
+  flex-direction: row;
+  align-items: center;
+  gap: 14px;
+  padding: 15px 18px;
+  border-radius: 20px;
+}
+
+.tip-badge {
+  width: 34px;
+  height: 34px;
+  border-radius: 11px;
+  background: var(--soft);
+  color: var(--accent);
+  border: 1px solid rgba(91, 87, 230, 0.14);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.tip-badge svg {
+  display: block;
+}
+
+.tip-copy {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  flex: 1;
+  min-width: 0;
+}
+
+.tip-tag {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--accent);
+  background: var(--soft);
+  padding: 2px 8px;
+  border-radius: 999px;
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+.tip-text {
+  font-size: 14.5px;
+  line-height: 1.5;
+  color: var(--ink);
+  min-width: 0;
+}
+
+/* Responsive: Mobile & 320px */
+@media (max-width: 720px) {
+  .topbar-in {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 16px;
+  }
+
+  .nav {
+    position: fixed;
+    left: 12px;
+    right: 12px;
+    bottom: max(12px, env(safe-area-inset-bottom));
+    max-width: 348px;
+    margin: 0 auto;
+    z-index: 40;
+    padding: 5px;
+    gap: 4px;
+    background: var(--glass-bg);
+    border: 1px solid var(--glass-line);
+    box-shadow: var(--glass-shadow);
+    backdrop-filter: blur(24px) saturate(190%);
+    -webkit-backdrop-filter: blur(24px) saturate(190%);
+  }
+
+  .nav-btn {
+    flex: 1;
+    flex-direction: column;
+    height: 48px;
+    padding: 4px 6px;
+    gap: 2px;
+    font-size: 11px;
+    line-height: 1.2;
+  }
+
+  .nav-btn.on {
+    background: var(--soft);
+    color: var(--accent);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25);
+  }
+
+  main {
+    padding: 18px 16px calc(94px + env(safe-area-inset-bottom));
+  }
+
+  .page-head {
+    margin-bottom: 14px;
+  }
+
+  .page-title {
+    font-size: 22px;
+  }
+
+  .hero {
+    min-height: 204px;
+    padding: 24px 20px;
+    border-radius: 22px;
+  }
+
+  .scenery {
+    width: 52%;
+  }
+
+  .hero-body {
+    max-width: 64%;
+  }
+
+  .hero-val {
+    font-size: clamp(34px, 9.5vw, 44px);
+  }
+
+  .hero-times {
+    margin-top: 12px;
+    gap: 6px 10px;
+    font-size: 13px;
+  }
+
+  .hero-sep {
+    display: none;
+  }
+
+  .hero-reason {
+    margin-top: 10px;
+    font-size: 13.5px;
+  }
+
+  .hero-more {
+    margin-top: 12px;
+  }
+
+  .home-grid {
+    grid-template-columns: 1fr;
+    gap: 12px;
+    margin-top: 12px;
+  }
+
+  .card {
+    border-radius: 20px;
+    padding: 18px;
+  }
+
+  .tip-bar {
+    margin-top: 12px;
+    padding: 14px 16px;
+    gap: 12px;
+  }
+
+  .tip-copy {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+  }
+
+  .tip-text {
+    font-size: 14px;
+  }
+}
+
+@media (max-width: 520px) {
+  .scenery {
+    -webkit-mask-image: linear-gradient(90deg, transparent 0%, rgba(0, 0, 0, 0.55) 22%, #000 48%);
+    mask-image: linear-gradient(90deg, transparent 0%, rgba(0, 0, 0, 0.55) 22%, #000 48%);
+  }
+
+  .hero-body {
+    max-width: 76%;
+  }
+}
+
+@media (max-width: 380px) {
+  .topbar-in {
+    padding: 10px 12px;
+  }
+
+  .sim-tag {
+    padding: 0 8px;
+    font-size: 11px;
+  }
+
+  .top-end {
+    gap: 6px;
+  }
+
+  main {
+    padding: 14px 12px calc(92px + env(safe-area-inset-bottom));
+  }
+
+  .date-ctl {
+    height: 36px;
+  }
+
+  .date-pick {
+    padding: 0 8px;
+    font-size: 12.5px;
+    gap: 5px;
+  }
+
+  .hero {
+    padding: 20px 16px;
+    min-height: 192px;
+  }
+
+  .hero-body {
+    max-width: 82%;
+  }
+
+  .hero-empty-title {
+    font-size: 22px;
+  }
+
+  .card {
+    padding: 16px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  button.hero:hover,
+  button.hero:active,
+  .card-btn:hover,
+  .card-btn:active,
+  .iconbtn:active,
+  .primary:active,
+  .nav-btn:active,
+  button.hero:hover .hero-more svg,
+  .card-btn:hover .card-arrow,
+  .card-head-btn:hover .card-arrow {
+    transform: none;
+  }
+}
+.trend-page,
+.trend-page *,
+.ai-page,
+.ai-page * {
+  box-sizing: border-box;
+}
+
+.trend-page,
+.ai-page {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  padding: 4px 0 24px;
+  color: var(--ink);
+}
+
+.trend-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.trend-title-wrap {
+  min-width: 0;
+}
+
+.trend-title {
+  margin: 0;
+  font-size: clamp(22px, 3vw, 28px);
+  font-weight: 650;
+  letter-spacing: -0.025em;
+  line-height: 1.2;
+}
+
+.trend-sub {
+  margin: 6px 0 0;
+  font-size: 13px;
+  color: var(--muted);
+  line-height: 1.45;
+}
+
+.trend-seg {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px;
+  border-radius: 12px;
+  background: var(--soft);
+  border: 1px solid var(--line);
+  gap: 2px;
+  max-width: 100%;
+}
+
+.trend-seg-btn {
+  padding: 6px 14px;
+  border-radius: 9px;
+  font-size: 13px;
+  font-weight: 550;
+  color: var(--muted);
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 0.18s ease, color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.trend-seg-btn:hover {
+  color: var(--ink);
+}
+
+.trend-seg-btn.is-active {
+  background: var(--card);
+  color: var(--ink);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+}
+
+.trend-tabs {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.trend-tab {
+  padding: 7px 14px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--muted);
+  background: var(--card);
+  border: 1px solid var(--line);
+  cursor: pointer;
+  transition: background 0.18s ease, color 0.18s ease, border-color 0.18s ease;
+}
+
+.trend-tab:hover {
+  color: var(--ink);
+  border-color: var(--accent);
+}
+
+.trend-tab.is-active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+
+.trend-card {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  padding: 18px 20px;
+  min-width: 0;
+}
+
+.trend-card-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+
+.trend-card-label {
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.trend-card-meta {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.trend-graph {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.trend-graph svg {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  height: auto;
+}
+
+.trend-empty {
+  padding: 36px 16px;
+  text-align: center;
+  font-size: 13px;
+  color: var(--muted);
+  border-radius: 14px;
+  background: var(--soft);
+}
+
+.trend-sec {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+.trend-sec-title {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--muted);
+  letter-spacing: -0.01em;
+}
+
+.trend-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.trend-stat {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  padding: 16px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.trend-stat-name {
+  font-size: 12px;
+  font-weight: 550;
+  color: var(--muted);
+}
+
+.trend-stat-val {
+  font-size: clamp(20px, 2.4vw, 24px);
+  font-weight: 650;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.trend-stat-note {
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--muted);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.ai-head {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.ai-head-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.ai-title-wrap {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.ai-title-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.ai-title {
+  margin: 0;
+  font-size: clamp(22px, 3vw, 28px);
+  font-weight: 650;
+  letter-spacing: -0.025em;
+  line-height: 1.2;
+}
+
+.ai-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--accent);
+  background: var(--soft);
+  border: 1px solid var(--line);
+  white-space: nowrap;
+}
+
+.ai-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--accent);
+  flex-shrink: 0;
+}
+
+.ai-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 12.5px;
+  color: var(--muted);
+  line-height: 1.45;
+}
+
+.ai-day {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  color: var(--ink);
+  font-weight: 550;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+.ai-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.ai-act {
+  padding: 7px 12px;
+  border-radius: 999px;
+  font-size: 12.5px;
+  font-weight: 550;
+  color: var(--ink);
+  background: var(--card);
+  border: 1px solid var(--line);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: border-color 0.18s ease, background 0.18s ease, opacity 0.18s ease;
+}
+
+.ai-act:hover:not(:disabled) {
+  border-color: var(--accent);
+  background: var(--soft);
+}
+
+.ai-act-primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+
+.ai-act-primary:hover:not(:disabled) {
+  background: var(--accent);
+  opacity: 0.9;
+}
+
+.ai-act:disabled {
+  opacity: 0.42;
+  cursor: not-allowed;
+}
+
+.ai-stage {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
+.ai-guide {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.ai-guide-title {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.ai-guide-sub {
+  margin: 4px 0 0;
+  font-size: 13px;
+  color: var(--muted);
+  line-height: 1.5;
+}
+
+.ai-prompts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.ai-prompt {
+  text-align: left;
+  padding: 13px 14px;
+  border-radius: 14px;
+  background: var(--soft);
+  border: 1px solid var(--line);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  cursor: pointer;
+  transition: border-color 0.18s ease, transform 0.16s ease;
+}
+
+.ai-prompt:hover {
+  border-color: var(--accent);
+  transform: translateY(-1px);
+}
+
+.ai-prompt-k {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--accent);
+}
+
+.ai-prompt-q {
+  font-size: 13.5px;
+  font-weight: 500;
+  color: var(--ink);
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.ai-thread {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+
+.ai-turn {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
+.ai-msg {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.ai-msg-user {
+  align-items: flex-end;
+}
+
+.ai-msg-ai {
+  align-items: flex-start;
+}
+
+.ai-bubble {
+  max-width: min(86%, 680px);
+  padding: 12px 15px;
+  border-radius: 18px;
+  font-size: 14px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+.ai-msg-user .ai-bubble {
+  background: var(--accent);
+  color: #fff;
+  border-bottom-right-radius: 6px;
+}
+
+.ai-msg-ai .ai-bubble {
+  background: var(--card);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-bottom-left-radius: 6px;
+}
+
+.ai-role {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--muted);
+  margin-bottom: 5px;
+}
+
+.ai-text {
+  margin: 0;
+  white-space: pre-wrap;
+}
+
+.ai-follow {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.ai-follow-label {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.ai-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.ai-chip {
+  padding: 7px 12px;
+  border-radius: 999px;
+  background: var(--soft);
+  border: 1px solid var(--line);
+  color: var(--ink);
+  font-size: 12.5px;
+  line-height: 1.35;
+  text-align: left;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+  transition: border-color 0.18s ease, color 0.18s ease;
+}
+
+.ai-chip:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.ai-composer {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.ai-form {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 6px 6px 14px;
+  border-radius: 16px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  min-width: 0;
+  transition: border-color 0.18s ease;
+}
+
+.ai-form:focus-within {
+  border-color: var(--accent);
+}
+
+.ai-input {
+  flex: 1 1 0;
+  min-width: 0;
+  width: 100%;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-size: 14px;
+  line-height: 1.4;
+  padding: 6px 0;
+}
+
+.ai-input::placeholder {
+  color: var(--muted);
+}
+
+.ai-send {
+  flex-shrink: 0;
+  padding: 8px 16px;
+  border-radius: 11px;
+  background: var(--accent);
+  color: #fff;
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: opacity 0.18s ease;
+}
+
+.ai-send:hover {
+  opacity: 0.9;
+}
+
+.ai-foot {
+  margin: 0;
+  font-size: 11.5px;
+  color: var(--muted);
+  line-height: 1.45;
+}
+
+@media (max-width: 680px) {
+  .trend-grid,
+  .ai-prompts {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 480px) {
+  .trend-page,
+  .ai-page {
+    gap: 16px;
+  }
+
+  .trend-card,
+  .ai-guide {
+    padding: 14px;
+    border-radius: 16px;
+  }
+
+  .trend-stat {
+    padding: 14px;
+    border-radius: 16px;
+  }
+
+  .trend-seg-btn {
+    padding: 6px 11px;
+  }
+
+  .trend-tab {
+    padding: 6px 11px;
+    font-size: 12.5px;
+  }
+
+  .ai-bubble {
+    max-width: 92%;
+    padding: 11px 13px;
+  }
+
+  .ai-form {
+    padding: 5px 5px 5px 11px;
+  }
+
+  .ai-send {
+    padding: 8px 13px;
+    font-size: 13px;
+  }
+}
+:root {
+ --deep:#5546ce;--core:#5184fa;--rem:#48c5dd;--awake:#ff945c;
+ --sky1:#878edf;--sky2:#d0c9fe;--sky3:#ffdfcb;--water:#a297e2;
+ --far:#b2a6e5;--mid:#968ddb;--near:#7777c9;--pine:#585db3;--front:#393e86;
+}
+@media(prefers-color-scheme:dark){
+ :root{--sky1:#17183f;--sky2:#494388;--sky3:#a396c9;--water:#464993;--far:#645ca3;--mid:#474289;--near:#353476;--pine:#272753;--front:#121334;--deep:#8475ff;--core:#5790ff;--rem:#56d5e6;--accent:#aaa6ff}
+}
+body:has(dialog[open]){overflow:hidden}
+body{font-variant-numeric:tabular-nums}
+button{cursor:pointer}
+.hero-val,.naps-total,.detail-val{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif}
+.hero-val{font-size:68px}
+.hero-body{max-width:none}
+.hero-body small,.detail-val small{font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif}
+.overview{display:block;width:100%;text-align:left;padding:20px 0 8px}
+.ribbon{display:flex;gap:3px;height:22px;overflow:hidden;border-radius:8px;margin-bottom:18px}
+.ribbon i{border-radius:3px;min-width:5px}
+.legend{display:grid;grid-template-columns:repeat(4,1fr);color:var(--muted);font-size:13px}
+.legend b{display:block;color:var(--ink);font-size:16px;margin-top:5px;font-weight:600}
+.dot{display:inline-block;width:9px;height:9px;border-radius:100%;margin-right:6px}
+.trend-graph{overflow:visible;width:100%;display:block;min-width:0}
+.average{font-weight:650;font-size:27px;margin-top:12px}
+.average span{font-size:13px;font-weight:400;color:var(--muted)}
+.bars{height:200px;margin:32px 16px 44px 75px;display:flex;position:relative}
+.tick,.plot>span{display:block;position:absolute;right:0;transform:translateY(-50%);border-bottom:1px dashed var(--line);width:calc(100% + 75px);font-size:12px;color:var(--muted);text-align:left}
+.bars button{position:relative;flex:1;display:flex;align-items:end;justify-content:center;height:100%;min-width:0}
+.bars button i{display:block;width:70%;max-width:34px;background:var(--core);border-radius:5px 5px 2px 2px}
+.bars button:hover i,.bars button:focus-visible i{background:var(--deep)}
+.bars button.gap i{height:3px!important;background:var(--muted)}
+.bars button span{position:absolute;top:calc(100% + 8px);font-size:12px;color:var(--muted)}
+dialog{padding:0;border:0;margin:auto;background:var(--card);color:var(--ink);border-radius:26px;width:min(535px,94vw);max-height:88dvh;box-shadow:0 18px 80px #0a0b391c;overscroll-behavior:contain}
+dialog[open]{animation:pop .2s ease-out}
+@keyframes pop{from{opacity:0;transform:translateY(10px)}}
+dialog::backdrop{background:#0f143a55;backdrop-filter:blur(5px)}
+.sheet-top{position:sticky;top:0;display:flex;align-items:center;gap:8px;background:var(--card);padding:16px 22px;z-index:3;border-bottom:1px solid var(--line)}
+.sheet-top h2{margin:0 auto 0 0;font-size:20px}
+.content{padding:16px 24px 26px}
+.content h3{font-size:17px;margin:1.2em 0 5px}
+.content .primary{width:100%;margin:14px 0 0;background:#5450d9;color:white}
+.intro,.note{font-size:14px;color:var(--muted);margin:5px 0 12px;line-height:1.7}
+.line{font-size:15px;display:flex;align-items:center;justify-content:space-between;width:100%;padding:14px 0;border-bottom:1px solid var(--line)}
+.line strong{font-weight:550;display:flex;align-items:center;gap:6px}
+.line svg{vertical-align:middle}
+button.line strong{color:var(--accent)}
+.detail-val{font-size:40px;font-weight:650;letter-spacing:-1px}
+.detail-val small{font-size:18px;margin:0 4px;color:var(--muted)}
+.scrub{padding:18px 0 64px 68px}
+.plot{position:relative;height:132px}
+.plot>span{width:calc(100% + 68px)}
+.block,.link{position:absolute;display:block}
+.block{height:16%;transform:translateY(-50%);border-radius:4px}
+.link{width:3px;background:var(--core);opacity:.4}
+.pulse{position:absolute;top:99%;height:28px;width:100%;color:#e86683;overflow:visible}
+#pointer{position:absolute;width:2px;height:121%;top:0;background:var(--ink);pointer-events:none}
+#seek{position:absolute;inset:0;touch-action:none;width:100%;height:123%;opacity:0;margin:0;cursor:crosshair}
+.plot:focus-within{outline:2px solid var(--soft)}
+.ends{display:flex;position:absolute;inset:124% 0 auto;justify-content:space-between;color:var(--muted);font-size:12px}
+#readout{background:var(--soft);padding:10px 12px;display:block;border-radius:12px;font-size:14px}
+.calendar{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;text-align:center}
+.calendar small{padding:8px 0;color:var(--muted)}
+.calendar button{position:relative;height:40px;border-radius:18px}
+.calendar .absent:after{content:'';position:absolute;bottom:4px;left:41%;width:18%;height:2px;background:currentColor}
+.calendar button:hover{background:var(--soft)}
+.calendar button.selected{background:#5450d9;color:white}
+#target{font-size:30px;display:block;margin:20px 0}
+#goal{width:100%;accent-color:var(--accent)}
+.ai-text{overflow-wrap:anywhere}
+.ai-composer{scroll-margin-bottom:112px}
+@media(max-width:720px){
+ .hero-val{font-size:clamp(38px,11vw,50px)}
+ .hero-times{gap:8px}
+ .scenery{width:60%}
+ .scenery svg{width:525px;height:100%;position:absolute;right:-74px}
+ .scenery{mask-image:linear-gradient(90deg,transparent 0%,#0002 21%,#000 58%)}
+ .hero-reason{max-width:60vw;font-size:12px}
+ .legend{font-size:12px}
+ .legend b{font-size:14px}
+ .overview{padding:16px 0 0}
+ .date-ctl{flex-shrink:0}
+ .content{padding:14px 17px 26px}
+ dialog{margin:auto auto 0;width:100%;max-width:100%;border-radius:24px 24px 0 0;padding-bottom:env(safe-area-inset-bottom)}
+ .bars{margin-left:48px;height:165px}
+ .bars button span,.tick{font-size:10px}
+ .tick{width:calc(100% + 48px)}
+ .hero-times svg{display:none}
+}
+@media(max-width:380px){
+ .page-title{font-size:19px}
+ .legend{font-size:11px}
+ .legend b{font-size:13px}
+ .legend .dot{width:6px;height:6px;margin-right:3px}
+ .scenery svg{right:-87px}
+ .hero-times{font-size:12px}
+}
+@media(min-width:721px){
+ .scenery{mask-image:linear-gradient(to right,transparent,#000 38%)}
+ .hero-val small{font-size:.32em;margin:0 .34em 0 .21em}
+ .hero-more{color:var(--accent)}
+ .hero-reason{font-size:15px}
+}
+.ai-act-primary,.ai-send,.trend-tab.is-active{background:#5450d9;border-color:#5450d9;color:white}
+@media(max-width:720px){
+ .nav{width:calc(100% - 28px);justify-self:auto;max-width:340px}
+ .card{padding:15px 17px}
+ .naps-card{gap:9px}
+ .nap-item{padding:5px 10px}
+ .hero{min-height:184px;padding:18px}
+ .ribbon{height:16px;margin-bottom:12px}
+ .legend b{margin-top:3px}
+ .tip-bar{padding:12px 15px}
+ .tip-copy{gap:2px}
+ .tip-text{font-size:13px}
+ .scenery svg{height:100%;width:520px}
+ .hero-val small{margin:0 .28em 0 .15em}
+ .nav-btn{height:44px}
+ .hero-more{color:var(--accent)}
+}
+@media(max-width:380px){
+ .page-head{gap:3px}
+ .date-nav{width:28px}
+ .date-ctl{padding:0 3px}
+ .card{padding:13px}
+ .hero{min-height:171px;padding:15px}
+ .hero-reason{font-size:11px}
+ .legend b{font-size:12.5px}
+ .bars button span,.tick{font-size:9px}
+ .nav{bottom:6px}
+}
+@media(max-width:720px){
+ .hero-times{gap:0}
+ .hero-sep{display:block;margin:0 10px}
+ .hero-body{max-width:100%}
+ .tip-text{text-wrap:pretty}
+ .ai-stage{min-width:0}
+ .nav-btn{min-width:0}
+ main{padding-bottom:calc(104px + env(safe-area-inset-bottom))}
+}
+@media(max-width:720px) and (max-height:740px){
+ .hero{padding:14px 15px;min-height:156px}
+ .hero-times,.hero-reason,.hero-more{margin-top:8px}
+ .overview{padding-top:10px}
+ .ribbon{margin-bottom:8px}
+ .naps-card{gap:6px}
+ .nap-list{gap:4px}
+ .nap-item{padding-block:3px}
+ .naps-total{font-size:21px}
+ .naps-ico{height:24px;width:24px}
+ .home-grid{margin-top:9px;gap:9px}
+ .page-head{margin-bottom:10px}
+}
+@media(max-width:720px) and (max-height:610px){
+ .nav{position:static;width:auto;max-width:none;flex:1}
+ .nav-btn{height:36px}
+ .topbar-in{gap:5px}
+ .brand-name,.sim-tag{display:none}
+ .hero::before{content:"模拟";position:absolute;top:8px;right:10px;z-index:2;font-size:11px;color:var(--ink)}
+}</style>
+</head>
+<body>
+<div id="app"></div>
+<dialog id="sheet" aria-labelledby="sheetTitle"></dialog>
+<script>
+'use strict'
+// Durations are integer minutes. Times are offsets from local midnight of the wake day.
+const mean = a => a.length ? Math.round(a.reduce((s,x)=>s+x,0)/a.length) : null
+const pad = n => String(n).padStart(2,'0')
+const clock = t => pad(Math.floor(((t%1440)+1440)%1440/60))+':'+pad(((t%60)+60)%60)
+const dur = m => m==null?'暂无记录':(m>=60?Math.floor(m/60)+'小时':'')+(m%60||!m?m%60+(m>=60?'分':'分钟'):'')
+const big = m => (m>=60?Math.floor(m/60)+'<small>小时</small>':'')+(m%60||!m?m%60+'<small>'+(m>=60?'分':'分钟')+'</small>':'')
+const state = {idx:89,tab:'sleep',range:7,goal:480,metric:'sleep',chat:[]}
+const stageNames = {awake:'清醒',rem:'快速眼动',core:'核心睡眠',deep:'深度睡眠'}
+// Resolve simultaneous samples by priority, then merge only contiguous identical stages.
+function normalize(samples){
+  const valid=samples.filter(x=>x.to>x.from && Object.hasOwn(stageNames,x.stage))
+  const times=Array.from(new Set(valid.flatMap(x=>[x.from,x.to]))).sort((a,b)=>a-b)
+  const segments=[]
+  for(let i=1;i<times.length;i++){
+    const from=times[i-1],to=times[i]
+    const best=valid.filter(x=>x.from<=from&&x.to>=to).sort((a,b)=>b.priority-a.priority || a.from-b.from || a.stage.localeCompare(b.stage))[0]
+    if(!best)continue
+    const prev=segments.at(-1)
+    if(prev?.to===from && prev.stage===best.stage)prev.to=to
+    else segments.push({from,to,stage:best.stage})
+  }
+  return segments
+}
+function nightStats(samples,bedStart){
+  let segments=normalize(samples)
+  while(segments[0]?.stage==='awake')segments.shift()
+  while(segments.at(-1)?.stage==='awake')segments.pop()
+  if(!segments.some(x=>x.stage!=='awake'))return {missing:true}
+  const totals={core:0,rem:0,deep:0,awake:0}
+  for(const x of segments)totals[x.stage]+=x.to-x.from
+  const sleep=totals.core+totals.rem+totals.deep
+  const startMin=segments[0].from,endMin=segments.at(-1).to
+  const bed=endMin-Math.min(startMin,bedStart??startMin)
+  const unknown=endMin-startMin-sleep-totals.awake
+  return {...totals,segments,sleep,startMin,endMin,bed,unknown,eff:unknown?null:Math.round(100*sleep/bed),
+    start:clock(startMin),end:clock(endMin),wakes:segments.filter(x=>x.stage==='awake').length,missing:false}
+}
+function demoNight(i,weekday){
+  const k=89-i
+  if([4,23,48,65].includes(k))return {missing:true}
+  let seed=19754+i*613
+  const pick=n=>{seed=seed*16807%2147483647;return seed%n}
+  const weekend=weekday===6||weekday===0
+  const late=k===2||i%11===0,broken=k===3||i%13===0
+  const start=k===0?-18:late?99+pick(43):pick(81)-52+(weekend?30:0)
+  const total=k===0?462:late?305+pick(43):broken?375+pick(28):400+pick(65)+(weekend?32:0)
+  const gaps=k===0?[4,11,7]:broken?[12,9,24,8,6]:[2+pick(7),4+pick(9)]
+  let cursor=start,used=0
+  const samples=[]
+  function add(stage,len){
+    if(!(len>0))return
+    samples.push({stage,from:cursor,to:cursor+len,priority:2})
+    cursor+=len
+  }
+  for(let j=0;j<5;j++){
+    const block=j===4?total-used:Math.floor(total/5)+pick(15)-7
+    used+=block
+    const deep=[30,24,16,8,0][j]+(j<4?pick(6):0),rem=Math.min(9+j*5+pick(6),block-deep-2)
+    const core=block-deep-rem
+    add('core',Math.floor(core*.45));add('deep',deep);add('core',core-Math.floor(core*.45))
+    if(j===4&&gaps[4])add('awake',gaps[4])
+    add('rem',rem);if(j<4&&gaps[j])add('awake',gaps[j])
+  }
+  const d=nightStats([...samples,{stage:'core',from:start,to:cursor,priority:1}],start-12)
+  d.hr=d.segments.map((x,j)=>Math.round(56+({core:0,awake:12,rem:6,deep:-5})[x.stage]+4*Math.cos(i+j)))
+  if(k%5!==1)Object.assign(d,{hrv:40+pick(26),breath:13+pick(4),oxygen:96+pick(4)})
+  return d
+}
+function napStats(entries){
+  const merged=normalize(entries.map(([from,len])=>({from,to:from+len,stage:'core',priority:1})))
+  return merged.map(({from,to})=>({start:clock(from),end:clock(to),min:to-from}))
+}
+function makeDays(today=new Date(2026,11,27)){
+  const data=[]
+  const zero=Date.UTC(today.getFullYear(),today.getMonth(),today.getDate())
+  for(let i=-30;i<90;i++){
+    const day=new Date(zero+(i-89)*86400000),weekday=day.getUTCDay()
+    const m=day.getUTCMonth()+1,n=day.getUTCDate(),k=89-i
+    const naps=napStats(k===0?[[804,26],[982,12]]:k===1||k===4||i%3===0?[[797,24]]:k%7===0?[[780,22],[940,17]]:[])
+
+    const d={date:day.toISOString().slice(0,10),label:m+'月'+n+'日 周'+'日一二三四五六'[weekday],short:m+'/'+n,weekday,
+      naps,nap:naps.reduce((s,x)=>s+x.min,0),...demoNight(i,weekday)}
+    const past=data.slice(-7).filter(x=>!x.missing)
+    d.baseCount=past.length
+    d.base=mean(past.map(x=>x.sleep)); d.usual=mean(past.map(x=>x.startMin))
+    d.month=mean(data.slice(-30).filter(x=>!x.missing).map(x=>x.sleep))
+    data.push(d)
+  }
+  return data
+}
+function assess(d,goal){
+  if(d.missing)return
+  d.delta=d.base==null?null:d.sleep-d.base
+  d.parts=[['目标时长',Math.min(60,Math.round(d.sleep/goal*60)),60],
+    ['睡眠连续性',Math.max(0,25-Math.round(d.awake/3)),25],
+    ['入睡规律',d.usual==null?null:Math.max(0,15-Math.round(Math.abs(d.startMin-d.usual)/6)),15]]
+  d.score=d.usual==null?null:d.parts.reduce((s,x)=>s+x[1],0)
+  d.headline=d.sleep<goal-60?'睡得有点短':d.awake>40?'夜间清醒较久':d.sleep>=goal?'达到睡眠目标':'接近睡眠目标'
+  d.reason=d.delta===null?'可比较的记录不足':d.delta===0?`和前 ${d.baseCount} 晚平均时长相同`:`比前 ${d.baseCount} 晚平均${d.delta>0?'多':'少'}睡了 ${dur(Math.abs(d.delta))}`
+  d.tip=d.sleep<goal?`若 ${d.end} 起床，试试 ${clock(d.endMin-goal-d.awake-12)} 上床。`:'已经达到时长目标，今晚可以保持相近的作息。'
+}
+const historyDays=makeDays(),days=historyDays.slice(-90)
+function recalc(){days.forEach(d=>assess(d,state.goal))}
+recalc()
+const current=()=>days[state.idx]
+function summaries(){
+  const list=days.slice(-state.range).filter(d=>!d.missing)
+  const week=list.filter(d=>d.weekday>0&&d.weekday<6),rest=list.filter(d=>!week.includes(d))
+  if(!list.length)return []
+  const avg=a=>dur(mean(a.map(d=>d.sleep)))
+  const at=mean(list.map(d=>d.startMin))
+  return [{name:'工作日',value:avg(week),note:week.length+' 晚平均，按醒来日统计'},
+    {name:'周末',value:avg(rest),note:rest.length+' 晚平均，不含小睡'},
+    {name:'平均入睡',value:at===null?'暂无记录':clock(at),note:'入睡时间平均偏差 '+dur(mean(list.map(d=>Math.abs(d.startMin-at))))}]
+}
+function icon(name,size=20){
+  const paths={
+    moon:'M20.8 14A9 9 0 0 1 10 3.2a9 9 0 1 0 10.8 10.8Z',
+    sun:'M17 12a5 5 0 1 1-10 0 5 5 0 0 1 10 0M12 1v2m0 18v2M1 12h2m18 0h2M4 4l1.5 1.5m13 13L20 20M4 20l1.5-1.5m13-13L20 4',
+    chart:'M4 20V12m5 8V6m5 14v-9m5 9V3',
+    spark:'M10 3Q11 12 19 13Q11 14 10 22Q9 14 1 13Q9 12 10 3ZM19 1V8M15.5 4.5h7',
+    settings:'M9.5 3l.5-1h4l.9 2.5 2 .9 2.5-.9 2.1 3.6-1.8 2.1v3.6l1.8 2.1-2.1 3.6-2.5-.9-2 .9L14 22h-4l-.9-2.5-2-.9-2.5.9-2.1-3.6 1.8-2.1v-3.6L2.5 8.1l2.1-3.6 2.5.9 2-.9Z M15.5 12a3.5 3.5 0 1 1-7 0 3.5 3.5 0 1 1 7 0',
+    calendar:'M5 5h14q2 0 2 2v12q0 2-2 2H5q-2 0-2-2V7q0-2 2-2M3 10h18M8 3v4m8-4v4',
+    left:'m15 5-7 7 7 7',right:'m9 5 7 7-7 7',close:'M6 6l12 12M6 18 18 6',arrow:'M4 12h16m-7-7 7 7-7 7',
+    bed:'M2 20V5m0 11h20v4m0-5v-3a3 3 0 0 0-3-3h-8v7M6.5 9a2 2 0 1 1-.01 4 2 2 0 0 1 .01-4',
+    check:'m4 12 5 5L20 6',clock:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M12 6v6l4 2'
+  }
+  return `<svg aria-hidden="true" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${name==='chart'?2.8:1.9}" stroke-linecap="round" stroke-linejoin="round"><path d="${paths[name]}"/></svg>`
+}
+function nightArt(){
+  // Layered lake illustration. All positions are deterministic so date changes don't move the scene.
+  let seed=71
+  const r=()=> (seed=seed*16807%2147483647)/2147483647
+  const repeat=(n,f)=>Array.from({length:n},(_,i)=>f(i)).join('')
+  const forest=(from,to,y,dy,count,h,color)=>`<g fill="${color}">${repeat(count,i=>{
+    const x=from+(to-from)*i/count,s=(.18+.82*r())*h
+    return `<path transform="translate(${x.toFixed(1)} ${(y+dy*i/count).toFixed(1)}) scale(${(s/50).toFixed(2)})" d="M0-50l-5 15 2-1-6 13 4-1-8 14 6-2-9 14h32L7-12l6 2-8-14 4 1-6-13 2 1Z"/>`
+  })}</g>`
+  return `<svg viewBox="0 0 700 260" preserveAspectRatio="xMaxYMid slice" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="sky" x2="0.18" y2="1"><stop stop-color="var(--sky1)"/><stop offset=".6" stop-color="var(--sky2)"/><stop offset="1" stop-color="var(--sky3)"/></linearGradient>
+    <radialGradient id="glow"><stop stop-color="#fffbe0" stop-opacity=".76"/><stop offset="1" stop-color="#fff0cb" stop-opacity="0"/></radialGradient>
+    <linearGradient id="lake" x2="0" y2="1"><stop stop-color="var(--sky3)"/><stop offset="1" stop-color="var(--water)"/></linearGradient>
+    <linearGradient id="haze"><stop stop-color="var(--hero)"/><stop offset=".56" stop-color="var(--hero)" stop-opacity="0"/></linearGradient>
+  </defs>
+  <path fill="url(#sky)" d="M0 0h700v200H0z"/>
+  <circle cx="499" cy="80" r="124" fill="url(#glow)"/>
+  <circle cx="499" cy="80" r="35" fill="#fffce9"/>
+  <g fill="#fff">${repeat(62,()=>`<circle cx="${Math.floor(r()*700)}" cy="${Math.floor(120*r())}" r="${(.35+r()).toFixed(1)}" opacity="${(.45+.55*r()).toFixed(1)}"/>`)}
+  ${[[405,53],[589,34],[329,82],[642,85],[250,43],[444,113]].map(([x,y])=>`<path transform="translate(${x} ${y})" d="M0-6Q0 0 5 0Q0 0 0 6Q0 0-5 0Q0 0 0-6"/>`).join('')}</g>
+  <path d="M0 148Q100 138 138 102T280 111Q306 124 343 116T416 131Q470 154 518 136T608 110T700 84V192H0" fill="var(--far)"/>
+  <path d="M0 122Q86 72 169 119T310 145C368 138 409 172 459 159S554 121 607 128S667 98 700 111V191H0" fill="var(--mid)"/>
+  <path d="M0 100C161 71 248 157 341 167L454 187H0M700 109L495 188H700" fill="var(--near)"/>
+  ${forest(530,708,176,-66,115,15,'var(--near)')}
+  <path d="M0 186H700V260H0Z" fill="url(#lake)"/>
+  ${repeat(48,i=>`<rect x="${Math.round(499+(r()-.6)*(i+18))}" y="${186+i*1.45}" width="${Math.round(5+18*r())}" height="1.3" rx="1" fill="#fff8e5" opacity="${(.85-r()*.5).toFixed(1)}"/>`)}
+  <path d="M700 165L544 197L700 201ZM0 138L388 193L338 197L438 211L0 219Z" fill="var(--pine)"/>
+  ${forest(550,701,196,-30,84,27,'var(--pine)')}${forest(70,370,150,43,130,33,'var(--pine)')}
+  <path d="M700 181Q609 226 543 238L455 260H700ZM0 204Q249 186 412 260H0Z" fill="var(--front)"/>
+  ${forest(581,706,230,-47,45,58,'var(--front)')}${forest(666,728,213,-26,11,102,'var(--front)')}
+  ${forest(25,245,206,10,72,62,'var(--front)')}
+  <path fill="url(#haze)" d="M0 0H700V260H0Z"/></svg>`
+}
+const order=['deep','core','rem','awake']
+const dot=k=>`<i class="dot" style="background:var(--${k})"></i>`
+function strip(d){
+  return `<button data-act="detail" class="overview" aria-label="展开睡眠阶段"><span class="ribbon">${order.map(k=>`<i style="flex:${d[k]};background:var(--${k})"></i>`).join('')}</span><span class="legend">${order.map(k=>`<span>${dot(k)}${stageNames[k]}<b>${dur(d[k])}</b></span>`).join('')}</span></button>`
+}
+function header() {
+  const tabs = [
+    ['sleep', 'moon', '睡眠'],
+    ['trend', 'chart', '趋势'],
+    ['ai', 'spark', 'AI 顾问']
+  ];
+  return `<header class="topbar">
+    <div class="topbar-in">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">
+          <span class="brand-moon">${icon('moon', 16)}</span>
+          <span class="brand-star">${icon('spark', 9)}</span>
+        </span>
+        <span class="brand-name">眠记</span>
+      </div>
+      <nav class="nav" aria-label="主导航">
+        ${tabs.map(([id, ic, label]) => {
+          const on = state.tab === id;
+          return `<button type="button" class="nav-btn${on ? ' on' : ''}" data-act="${id}"${on ? ' aria-current="page"' : ''}>${icon(ic, 17)}<span>${label}</span></button>`;
+        }).join('')}
+      </nav>
+      <div class="top-end">
+        <span class="sim-tag">模拟数据</span>
+        <button type="button" class="iconbtn" data-act="settings" aria-label="设置" title="设置">${icon('settings', 18)}</button>
+      </div>
+    </div>
+  </header>`;
+}
+
+function home(d) {
+  if (!d) return '';
+  const total = Array.isArray(days) ? days.length : 0;
+  const isFirst = state.idx <= 0;
+  const isLast = total > 0 && state.idx >= total - 1;
+  const title = isLast ? '昨夜睡眠' : '夜间睡眠';
+  const naps = Array.isArray(d.naps) ? d.naps : [];
+  const napMin = typeof d.nap === 'number'
+    ? d.nap
+    : naps.reduce((sum, n) => sum + (n.min || 0), 0);
+  const shownNaps = naps.slice(0, 2);
+  const extraNaps = naps.length - shownNaps.length;
+
+  const heroHtml = d.missing
+    ? `<section class="hero hero-empty" aria-label="暂无睡眠记录">
+        <div class="hero-body">
+          <span class="hero-empty-tag">${icon('moon', 14)}<span>无夜间记录</span></span>
+          <span class="hero-empty-title">暂无夜间数据</span>
+          <span class="hero-reason">这晚不计入平均时长。</span>
+        </div>
+        <div class="scenery" aria-hidden="true">${nightArt()}</div>
+      </section>`
+    : `<button type="button" class="hero" data-act="detail" aria-label="查看睡眠详情">
+        <span class="hero-body">
+          <span class="hero-val">${big(d.sleep)}</span>
+          <span class="hero-times">
+            <span class="hero-time">${icon('bed', 15)}<span>入睡 ${esc(d.start)}</span></span>
+            <span class="hero-sep" aria-hidden="true"></span>
+            <span class="hero-time">${icon('sun', 15)}<span>醒来 ${esc(d.end)}</span></span>
+          </span>
+          ${d.reason ? `<span class="hero-reason">${esc(d.reason)}</span>` : ''}
+          <span class="hero-more"><span>查看详情</span>${icon('right', 14)}</span>
+        </span>
+        <span class="scenery" aria-hidden="true">${nightArt()}</span>
+      </button>`;
+
+  const stagesHtml = d.missing
+    ? `<section class="card stages-card" aria-label="睡眠阶段">
+        <div class="card-head">
+          <span class="card-title">睡眠阶段</span>
+        </div>
+        <div class="stages-empty">
+          <div class="stages-ghost" aria-hidden="true"></div>
+          <p class="muted">暂无可展示的睡眠阶段分布</p>
+        </div>
+      </section>`
+    : `<section class="card stages-card" aria-label="睡眠阶段">
+        <button type="button" class="card-head-btn" data-act="detail" aria-label="查看睡眠阶段详情">
+          <span class="card-title">睡眠阶段</span>
+          <span class="card-arrow" aria-hidden="true">${icon('right', 16)}</span>
+        </button>
+        <div class="stages-body">${strip(d)}</div>
+      </section>`;
+
+  const napsBody = naps.length > 0
+    ? `<span class="naps-summary">
+        <span class="naps-total">${esc(dur(napMin))}</span>
+        <span class="naps-count">共 ${naps.length} 次</span>
+      </span>
+      <span class="nap-list">
+        ${shownNaps.map(n => `<span class="nap-item">
+          <span class="nap-span">${esc(n.start)}–${esc(n.end)}</span>
+          <span class="nap-dur">${esc(dur(n.min))}</span>
+        </span>`).join('')}
+        ${extraNaps > 0 ? `<span class="nap-more">另有 ${extraNaps} 次小睡</span>` : ''}
+      </span>`
+    : `<span class="naps-empty">
+        <span class="naps-zero">暂无小睡记录</span>
+        <span class="naps-sub">小睡单独统计，不计入夜间时长</span>
+      </span>`;
+
+  const hasTip = !d.missing && d.tip;
+  const tipTag = hasTip ? '今晚建议' : '睡眠洞察';
+  const tipText = hasTip ? d.tip : '这晚缺少记录，查看近期睡眠时长。';
+
+  return `<div class="page-head">
+    <h1 class="page-title">${title}</h1>
+    <div class="date-ctl" role="group" aria-label="切换日期">
+      <button type="button" class="date-nav" data-act="prev" aria-label="上一天"${isFirst ? ' disabled' : ''}>${icon('left', 16)}</button>
+      <button type="button" class="date-pick" data-act="date" aria-label="选择日期">${icon('calendar', 15)}<span>${esc(d.label)}</span></button>
+      <button type="button" class="date-nav" data-act="next" aria-label="下一天"${isLast ? ' disabled' : ''}>${icon('right', 16)}</button>
+    </div>
+  </div>
+  ${heroHtml}
+  <div class="home-grid">
+    ${stagesHtml}
+    <button type="button" class="card card-btn naps-card" data-act="naps" aria-label="查看零星小睡">
+      <span class="card-head">
+        <span class="naps-label">
+          <span class="naps-ico" aria-hidden="true">${icon('sun', 15)}</span>
+          <span class="card-title">零星小睡</span>
+        </span>
+        <span class="card-arrow" aria-hidden="true">${icon('right', 16)}</span>
+      </span>
+      ${napsBody}
+    </button>
+  </div>
+  <button type="button" class="card card-btn tip-bar" data-act="report" aria-label="查看睡眠报告">
+    <span class="tip-badge" aria-hidden="true">${icon('spark', 16)}</span>
+    <span class="tip-copy">
+      <span class="tip-tag">${tipTag}</span>
+      <span class="tip-text">${esc(tipText)}</span>
+    </span>
+    <span class="card-arrow" aria-hidden="true">${icon('arrow', 16)}</span>
+  </button>`;
+}
+function _subEsc(v) {
+  return String(v == null ? '' : v)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function trendPage() {
+  const st = typeof state !== 'undefined' && state ? state : {};
+  const range = [7, 30, 90].includes(Number(st.range)) ? Number(st.range) : 7;
+  const metrics = [
+    { id: 'sleep', label: '时长' },
+    { id: 'bed', label: '作息' },
+    { id: 'deep', label: '深睡' },
+    { id: 'rem', label: 'REM' },
+    { id: 'score', label: '评分' }
+  ];
+  const metric = metrics.some(m => m.id === st.metric) ? st.metric : 'sleep';
+  const activeMetric = metrics.find(m => m.id === metric);
+  const graphHtml = typeof trendGraph === 'function' ? (trendGraph() || '') : '';
+  const summaryList = typeof summaries === 'function' ? (summaries() || []) : [];
+
+  const rangeBtns = [7, 30, 90].map(days => {
+    const on = days === range;
+    return `<button type="button" class="trend-seg-btn${on ? ' is-active' : ''}" data-act="range" data-value="${days}" aria-pressed="${on}">${days}天</button>`;
+  }).join('');
+
+  const metricBtns = metrics.map(m => {
+    const on = m.id === metric;
+    return `<button type="button" class="trend-tab${on ? ' is-active' : ''}" data-act="metric" data-value="${m.id}" aria-pressed="${on}">${m.label}</button>`;
+  }).join('');
+
+  const summaryHtml = Array.isArray(summaryList) && summaryList.length
+    ? `<div class="trend-grid">${summaryList.slice(0, 3).map(item => `
+        <article class="trend-stat">
+          <div class="trend-stat-name">${_subEsc(item && item.name)}</div>
+          <div class="trend-stat-val">${_subEsc(item && item.value)}</div>
+          <p class="trend-stat-note">${_subEsc(item && item.note)}</p>
+        </article>`).join('')}
+      </div>`
+    : `<div class="trend-empty">暂无足够的对比摘要数据</div>`;
+
+  return `
+    <section class="trend-page" aria-label="睡眠趋势">
+      <header class="trend-head">
+        <div class="trend-title-wrap">
+          <h1 class="trend-title">睡眠趋势</h1>
+          <p class="trend-sub">近 ${range} 天 · ${_subEsc(activeMetric ? activeMetric.label : '时长')}变化与阶段对比</p>
+        </div>
+        <div class="trend-seg" role="group" aria-label="时间范围">${rangeBtns}</div>
+      </header>
+
+      <div class="trend-tabs" role="group" aria-label="指标切换">${metricBtns}</div>
+
+      <section class="trend-card" aria-label="趋势图表">
+        <div class="trend-card-head">
+          <span class="trend-card-label">${_subEsc(activeMetric ? activeMetric.label : '时长')}走势</span>
+          <span class="trend-card-meta">点选日期查看详情</span>
+        </div>
+        <div class="trend-graph">${graphHtml || '<div class="trend-empty">当前时间范围暂无睡眠记录</div>'}</div>
+      </section>
+
+      <section class="trend-sec" aria-label="规律与对比摘要">
+        <h2 class="trend-sec-title">对比与基线</h2>
+        ${summaryHtml}
+      </section>
+    </section>`;
+}
+
+function aiPage(d) {
+  const st = typeof state !== 'undefined' && state ? state : {};
+  const chat = Array.isArray(st.chat) ? st.chat : [];
+  const hasData = Boolean(
+    d &&
+    typeof d === 'object' &&
+    Object.keys(d).length > 0 &&
+    !d.empty &&
+    !d.missing &&
+    d.hasData !== false &&
+    !(('sleep' in d) && d.sleep == null) &&
+    !(('total' in d) && d.total == null)
+  );
+  const labelText = d && d.label ? String(d.label) : '暂无选中记录';
+  const hasChat = chat.length > 0;
+
+  const prompts = [
+    { tag: '深睡质量', q: '深睡时间和上周相比怎么样？' },
+    { tag: '作息规律', q: '我的作息规律吗？' },
+    { tag: '近期回顾', q: '总结一下我最近一周的睡眠变化' },
+    { tag: '入睡时机', q: '结合我的记录，平时几点睡更合适？' }
+  ];
+
+  const guideHtml = `
+    <section class="ai-guide" aria-label="引导问题">
+      <div>
+        <h2 class="ai-guide-title">想从哪里开始了解睡眠？</h2>
+        <p class="ai-guide-sub">${hasData
+          ? `选择一个问题，或直接输入。`
+          : '当前暂无可用睡眠记录，可以查看近期睡眠趋势；有记录后可查看详细数据依据。'}</p>
+      </div>
+      <div class="ai-prompts">
+        ${prompts.map(p => `
+          <button type="button" class="ai-prompt" data-act="ask" data-value="${_subEsc(p.q)}">
+            <span class="ai-prompt-k">${_subEsc(p.tag)}</span>
+            <span class="ai-prompt-q">${_subEsc(p.q)}</span>
+          </button>`).join('')}
+      </div>
+    </section>`;
+
+  const threadHtml = `
+    <div class="ai-thread" aria-label="对话记录">
+      ${chat.map(item => `
+        <div class="ai-turn">
+          <div class="ai-msg ai-msg-user">
+            <div class="ai-bubble"><p class="ai-text">${_subEsc(item && item.q)}</p></div>
+          </div>
+          <div class="ai-msg ai-msg-ai">
+            <div class="ai-bubble">
+              <div class="ai-role">AI 睡眠顾问 · 本地模拟</div>
+              <p class="ai-text">${_subEsc(item && item.a)}</p>
+            </div>
+          </div>
+        </div>`).join('')}
+    </div>
+    <div class="ai-follow" aria-label="继续追问">
+      <span class="ai-follow-label">继续追问</span>
+      <div class="ai-chips">
+        ${prompts.map(p => `<button type="button" class="ai-chip" data-act="ask" data-value="${_subEsc(p.q)}">${_subEsc(p.q)}</button>`).join('')}
+      </div>
+    </div>`;
+
+  return `
+    <section class="ai-page" aria-label="AI 睡眠顾问">
+      <header class="ai-head">
+        <div class="ai-head-top">
+          <div class="ai-title-wrap">
+            <div class="ai-title-row">
+              <h1 class="ai-title">AI 顾问</h1>
+              <span class="ai-badge"><span class="ai-dot" aria-hidden="true"></span>本地模拟</span>
+            </div>
+            <div class="ai-meta">
+              <span class="ai-day">${_subEsc(labelText)}</span>
+              <span>本地规则解读，不上传个人记录</span>
+            </div>
+          </div>
+          <div class="ai-actions" role="group" aria-label="顾问操作">
+            <button type="button" class="ai-act ai-act-primary" data-act="report">报告</button>
+            <button type="button" class="ai-act" data-act="detail"${hasData ? '' : ' disabled aria-disabled="true" title="暂无数据，无法查看依据"'}>查看依据</button>
+            <button type="button" class="ai-act" data-act="retry"${hasChat ? '' : ' disabled aria-disabled="true"'}>重新生成</button>
+            <button type="button" class="ai-act" data-act="clear"${hasChat ? '' : ' disabled aria-disabled="true"'}>清除记录</button>
+          </div>
+        </div>
+      </header>
+
+      <div class="ai-stage">
+        ${hasChat ? threadHtml : guideHtml}
+      </div>
+
+      <div class="ai-composer">
+        <form id="askForm" class="ai-form" autocomplete="off">
+          <input class="ai-input" type="text" name="q" maxlength="150" placeholder="${hasChat ? '继续追问，例如：今晚几点睡更好？' : '输入关于深睡、作息或入睡时间的问题…'}" aria-label="输入睡眠问题">
+          <button type="submit" class="ai-send">发送</button>
+        </form>
+        <p class="ai-foot">${hasData ? '回答由本地模拟生成，仅供日常作息参考，不作医疗诊断。' : '当前无可用数据，无法打开详情依据；回答由本地模拟生成，不作医疗诊断。'}</p>
+      </div>
+    </section>`;
+}
+const app=document.querySelector('#app'),sheet=document.querySelector('#sheet')
+const esc=_subEsc
+const line=(label,value,act='')=>`<${act?'button':'div'} class="line" ${act?`data-act="${act}"`:''}><span>${label}</span><strong>${value}${act?icon('right',16):''}</strong></${act?'button':'div'}>`
+const subtitle=t=>`<h3>${t}</h3>`
+const note=t=>`<p class="note">${t}</p>`
+function trendGraph(){
+  const field=state.metric==='bed'?'startMin':state.metric
+  const list=days.slice(-state.range)
+  const vals=list.filter(d=>!d.missing).map(d=>d[field])
+  if(!vals.length)return note('所选时段暂无夜间记录。')
+  const fmt=x=>field==='startMin'?clock(x):field==='score'?x+' 分':dur(x)
+  const lo=field==='startMin'?Math.min(-90,...vals):0
+  const hi=field==='startMin'?Math.max(180,...vals):field==='score'?100:Math.max(60,Math.ceil(Math.max(...vals)/60)*60)
+  const ticks=[hi,(hi+lo)/2,lo]
+  return `<div class="average">${fmt(mean(vals))} <span>平均 · ${vals.length} 晚有记录</span></div>
+    <div class="bars">${ticks.map((t,i)=>`<span class="tick" style="top:${50*i}%">${fmt(t)}</span>`).join('')}
+    ${list.map((d,i)=>{
+      const text=d.missing?'无记录':fmt(d[field])
+      const label=state.range===7||[0,Math.floor(list.length/2),list.length-1].includes(i)
+      return `<button data-act="day" data-value="${90-list.length+i}" title="${d.label} ${text}" aria-label="${d.label} ${text}" ${d.missing?'class="gap"':''}>
+      <i style="height:${d.missing?0:100*(d[field]-lo)/(hi-lo)}%"></i>${label?`<span>${d.short}</span>`:''}</button>`
+    }).join('')}</div>${note('按醒来日统计，空缺不计入均值。'+(field==='startMin'?'作息取每晚入睡时间。':'零星小睡另计。'))}`
+}
+function timeline(d){
+  const y={awake:9,rem:33,core:57,deep:81}
+  const pos=t=>(t-d.startMin)/(d.endMin-d.startMin)*100
+  const yHR=x=>Math.max(1,Math.min(27,72-x))
+    const steps=d.segments.map((s,i)=>{
+    const prev=d.segments[i-1]
+    return (prev?`<i class="link" style="left:${pos(s.from)}%;top:${Math.min(y[prev.stage],y[s.stage])}%;height:${Math.abs(y[prev.stage]-y[s.stage])}%"></i>`:'')+`<i class="block" style="left:${pos(s.from)}%;width:${pos(s.to)-pos(s.from)}%;top:${y[s.stage]}%;background:var(--${s.stage})"></i>`
+  }).join('')
+  return `<div class="scrub"><div class="plot">${Object.entries(y).map(([k,v])=>`<span style="top:${v}%">${stageNames[k]}</span>`).join('')}${steps}
+    <svg class="pulse" viewBox="0 0 100 28" preserveAspectRatio="none"><polyline points="${d.segments.map((s,i)=>`${pos(s.from)},${yHR(d.hr[i])} ${pos(s.to)-.2},${yHR(d.hr[i])}`).join(' ')}" fill="none" stroke="currentColor" stroke-width="1.6" vector-effect="non-scaling-stroke"/></svg>
+    <i id="pointer"></i><input id="seek" aria-label="拖动查看睡眠阶段和心率" type="range" min="0" max="${d.endMin-d.startMin-1}" value="0">
+    <div class="ends"><span>${d.start}</span><span>${d.end}</span></div></div></div>
+    <output id="readout"></output>${note('拖动时间轴查看阶段和模拟心率。')}`
+}
+function scrub(input){
+  const d=current(),t=d.startMin+Number(input.value)
+  const i=d.segments.findIndex(s=>s.from<=t&&s.to>t)
+  const s=d.segments[i]
+  document.getElementById('pointer').style.left=100*input.value/(d.endMin-d.startMin)+'%'
+  const text=!s?`${clock(t)} · 该时段暂无记录`:`${clock(t)} · ${stageNames[s.stage]} · ${d.hr[i]} 次/分`
+  input.setAttribute('aria-valuetext',text)
+  document.getElementById('readout').innerHTML=(s?dot(s.stage):'')+text
+}
+function detail(d){
+  return `<p class="intro">${d.label}　${d.start} – ${d.end}</p>
+    <div class="detail-val">${big(d.sleep)}</div>
+    ${line('睡眠评分',d.score==null?'数据不足':d.score+' 分','score')}${timeline(d)}
+    ${order.map(k=>line(dot(k)+stageNames[k],dur(d[k])+(k==='awake'?' · '+d.wakes+' 次':' · '+Math.round(100*d[k]/d.sleep)+'%'))).join('')}
+    ${line('卧床时间',dur(d.bed))}${line('睡眠效率',d.eff==null?'数据不足':d.eff+'%')}
+    ${note('睡眠效率 = 实际睡眠 ÷ 卧床时间。阶段占比按实际睡眠计算，清醒与小睡均不计入。')}
+    ${subtitle('夜间生理数据')}${line('心率范围',Math.min(...d.hr)+'–'+Math.max(...d.hr)+' 次/分')}
+    ${d.hrv?line('心率变异性',d.hrv+' 毫秒')+line('呼吸频率',d.breath+' 次/分')+line('血氧饱和度',d.oxygen+'%'):note('这晚没有 HRV、呼吸和血氧记录。')}
+    ${line('零星小睡',d.nap?dur(d.nap):'无记录','naps')}
+    ${note('来源为合成数据，未连接 Apple 健康。')}`
+}
+function score(d){
+  if(d.score==null)return note('可比较的夜间记录不足，暂不评分。')
+  return `<div class="detail-val">${d.score}<small> 分</small></div>${note('这是演示用评分，帮助理解各项变化，不作医学判断。')}
+    ${d.parts.map(([k,v,m],i)=>line(k,`${v} / ${m}`)+note([`睡了 ${dur(d.sleep)}，按达到 ${dur(state.goal)} 目标的比例计分，最高 60 分。`,`夜间清醒 ${d.awake} 分钟，每 3 分钟扣 1 分。`,`入睡时间与前 ${d.baseCount} 晚平均 ${clock(d.usual)} 相差 ${Math.abs(d.usual-d.startMin)} 分钟，每 6 分钟扣 1 分。`][i])).join('')}
+    ${note('各项四舍五入，最低为 0 分。白天小睡不影响夜间评分。')}`
+}
+function napSheet(d){
+  return `<p class="intro">${d.label} · 白天</p>${d.nap?`<div class="detail-val">${big(d.nap)}</div>`+d.naps.map(x=>line(`${icon('sun',17)} ${x.start} – ${x.end}`,dur(x.min))).join(''):note('当天没有小睡记录。')}
+  ${note('下午每次小睡单独列出，不计入夜间睡眠、评分和夜间均值。')}`
+}
+function respond(d,q){
+  const recent=historyDays.slice(state.idx+24,state.idx+31).filter(x=>!x.missing)
+  if(/午睡|小睡/.test(q))return d.nap?`当天共有 ${d.naps.length} 次小睡，合计 ${dur(d.nap)}。夜间时长不包含这部分。`:'当天没有小睡记录。'
+  if(!recent.length)return "最近 7 天没有可用的夜间记录。"
+  const week=`最近 7 天有 ${recent.length} 晚记录，平均睡了 ${dur(mean(recent.map(x=>x.sleep)))}。`
+  if(d.missing)return '当晚没有睡眠记录。'+week
+  if(/深睡/.test(q)){
+    const values=historyDays.slice(state.idx+23,state.idx+30).filter(x=>!x.missing).map(x=>x.deep)
+    return `当晚深睡 ${dur(d.deep)}，占睡眠的 ${Math.round(100*d.deep/d.sleep)}%。`+(values.length?`此前 ${values.length} 晚平均深睡 ${dur(mean(values))}。`:'此前没有足够记录可比较。')
+  }
+  if(/规律|作息/.test(q))return d.usual==null?'可比较的入睡记录不足。':`这晚 ${d.start} 入睡，前 ${d.baseCount} 晚平均 ${clock(d.usual)}。最近有记录的 ${recent.length} 晚，最早 ${clock(Math.min(...recent.map(x=>x.startMin)))} 入睡，最晚 ${clock(Math.max(...recent.map(x=>x.startMin)))}。`
+  if(/周|趋势|近期|最近/.test(q))return week+`其中最长 ${dur(Math.max(...recent.map(x=>x.sleep)))}，最短 ${dur(Math.min(...recent.map(x=>x.sleep)))}。`
+  if(/几点|今晚|建议/.test(q))return `你的目标是 ${dur(state.goal)}。${d.tip}`
+  if(/清醒|醒来|中断/.test(q))return `这晚中途清醒 ${d.wakes} 次，共 ${d.awake} 分钟。实际睡眠为 ${dur(d.sleep)}。`
+  return `本地演示仅支持时长、深睡、作息、清醒和小睡等问题。${d.label} 夜间睡了 ${dur(d.sleep)}。${d.tip}`
+}
+function report(d){
+  return `<p class="intro">${d.label} · 本地模拟解读</p>${d.missing?note(respond(d,'最近')):`
+    ${subtitle(d.headline)}<p>实际睡眠 ${dur(d.sleep)}，${d.reason}。夜间清醒 ${d.wakes} 次，共 ${d.awake} 分钟。</p>
+    ${line('查看评分依据',d.score==null?'数据不足':d.score+' 分','score')}
+    ${subtitle('和往常相比')}<p>${respond(d,'规律')}${d.month==null?'':`此前 30 天平均每晚睡 ${dur(d.month)}。`}</p>
+    ${subtitle('今晚建议')}<p>${d.tip}</p>${note('按目标时长、这晚的清醒时间和示例入睡准备时间 12 分钟估算。')}`}
+    <button class="primary" data-act="ai">${icon('spark',18)} 问问 AI 顾问</button>`
+}
+function calendarPage(){
+  let html=''
+  days.forEach((d,i)=>{
+    if(!i||d.date.slice(8)==='01'){
+      if(i)html+='</div>'
+      html+=`<h3>${d.date.slice(0,4)} 年 ${Number(d.date.slice(5,7))} 月</h3><div class="calendar">${[...'一二三四五六日'].map(x=>`<small>${x}</small>`).join('')}${'<span></span>'.repeat((d.weekday+6)%7)}`
+    }
+    html+=`<button data-act="pick" data-value="${i}" class="${i===state.idx?'selected':''}${d.missing?' absent':''}" aria-label="${d.label}${d.missing?' 缺测':''}">${+d.date.slice(8)}</button>`
+  })
+  return `${note('带短线的日期缺少夜间记录。')}${html}</div>`
+}
+function settings(){
+  return `${line('夜间睡眠目标',dur(state.goal),'goal')}
+    ${line('外观','跟随系统')}${line('Apple 健康','演示说明','health')}
+    ${line('AI 模型与密钥','本地模拟','model')}
+    ${line('隐私与数据','查看','privacy')}
+    ${note('眠记 · 离线设计稿 V1。全部为模拟数据，刷新后恢复默认设置。')}`
+}
+function goalPage(){
+  return `<label for="goal">夜间睡眠目标</label><output id="target">${dur(state.goal)}</output>
+    <input id="goal" type="range" min="300" max="660" step="15" value="${state.goal}">
+    ${note('保存后重新计算评分和今晚建议，小睡不抵扣目标。')}<button data-act="save" class="primary">保存目标</button>`
+}
+const screens={
+  detail:['睡眠详情',detail],naps:['零星小睡',napSheet],score:['评分依据',score],date:['选择日期',calendarPage],
+  settings:['设置',settings],report:['睡眠报告',report],goal:['睡眠目标',goalPage],
+  health:['Apple 健康',()=>note('当前使用 90 天演示数据。原生版将在你授权后只读访问睡眠记录。')],
+  model:['AI 模型与密钥',()=>note('演示版使用本地规则，没有接入模型，不需要填写密钥。原生版计划使用 DeepSeek Flash，密钥将保存至系统钥匙串。')],
+  privacy:['隐私与数据',()=>note('对话与目标仅保存在当前页面内存中，不联网。关闭页面或刷新会清空。')+`<button class="primary" data-act="reset">重置设计稿</button>`]
+}
+let stack=[]
+function modal(name,back=false){
+  const d=current()
+  if(d.missing&&['detail','score'].includes(name))name='report'
+  if(!sheet.open)stack=[]
+  if(!back)stack.push(name)
+  const [title,view]=screens[name]
+  sheet.innerHTML=`<div class="sheet-top">${stack.length>1?`<button class="iconbtn" aria-label="返回" data-act="back">${icon('left')}</button>`:''}<h2 id="sheetTitle">${title}</h2><button aria-label="关闭" data-act="close" class="iconbtn">${icon('close')}</button></div>
+    <div class="content">${view(d)}</div>`
+  if(!sheet.open)sheet.showModal()
+  sheet.scrollTop=0
+  if(name==='detail')scrub(document.getElementById('seek'))
+  if(name==='date')sheet.querySelector('.selected').scrollIntoView({block:'center'})
+}
+function render(top=false){
+  app.innerHTML=header()+`<main>${state.tab==='sleep'?home(current()):state.tab==='trend'?trendPage():aiPage(current())}</main>`
+  if(top)window.scrollTo(0,0)
+}
+function ask(q,retry=false){
+  q=q.trim().slice(0,150)
+  if(!q)return
+  const a=respond(current(),q)
+  if(retry)state.chat.pop()
+  state.chat.push({q,a:retry ? a+' '+(current().missing?'这晚不计入均值。':'本次参考的夜间时段为 '+current().start+' 至 '+current().end+'。') : a})
+  render()
+  document.querySelector('.ai-composer').scrollIntoView({block:'end'})
+}
+document.addEventListener('submit',e=>{
+  e.preventDefault()
+  if(e.target.id==='askForm')ask(e.target.elements.q.value)
+})
+document.addEventListener('input',e=>{
+  if(e.target.id==='seek')scrub(e.target)
+  if(e.target.id==='goal')document.getElementById('target').textContent=dur(+e.target.value)
+})
+sheet.addEventListener('click',e=>{
+  if(e.target===sheet){
+    const r=sheet.getBoundingClientRect()
+    if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)sheet.close()
+  }
+})
+document.addEventListener('click',e=>{
+  const btn=e.target.closest('[data-act]')
+  if(!btn||btn.disabled)return
+  const {act,value}=btn.dataset
+  if(Object.hasOwn(screens,act))return modal(act)
+  if(act==='close')return sheet.close()
+  if(act==='back'){stack.pop();return modal(stack.at(-1),true)}
+  if(act==='ask')return ask(value)
+  if(act==='retry'&&state.chat.length)return ask(state.chat.at(-1).q,true)
+  if(act==='reset')return location.reload()
+  if(act==='save'){
+    state.goal=Number(document.getElementById('goal').value)
+    state.chat=[];recalc()
+  }
+  sheet.close()
+  if(['sleep','trend','ai'].includes(act)){state.tab=act;return render(true)}
+  if(['prev','next','day','pick'].includes(act)){
+    const idx=Math.max(0,Math.min(89,act==='prev'?state.idx-1:act==='next'?state.idx+1:Number(value)))
+    if(idx!==state.idx)state.chat=[]
+    state.idx=idx
+    if(act==='day'){render();return modal('detail')}
+  }
+  if(act==='clear')state.chat=[]
+  if(act==='range')state.range=Number(value)
+  if(act==='metric')state.metric=value
+  render()
+  if(act==='save')modal('settings')
+})
+render()
+</script>
+</body>
+</html>

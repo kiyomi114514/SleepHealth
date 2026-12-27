@@ -1,15 +1,21 @@
-# 健康系统 · SleepHealth
+# 眠记 · SleepHealth
 
-一款面向 iOS 26 的原生 Swift / SwiftUI 应用，用于了解个人睡眠状况和长期变化。
+用于了解个人睡眠的 iOS 26 项目。眠记是交互稿暂用名。
 
-当前版本提供应用入口和睡眠概览空状态。尚未接入 HealthKit，也没有读取数据或计算睡眠评分。
+## 体验第一版
 
-## 在 Mac 上运行
+从仓库下载 [SleepHealth-交互设计稿-V1.html](./SleepHealth-交互设计稿-V1.html)，在 Windows 双击文件即可离线打开。页面直接跟随系统的浅色或深色外观。GitHub 文件预览只显示源码。
 
-1. 使用装有 iOS 26 SDK 的 Xcode 打开 `SleepHealth.xcodeproj`。
-2. 选择 `SleepHealth` 和一台 iOS 26 或更高版本的 iPhone 模拟器。
-3. 按 ⌘R 运行。首次启动应显示“睡眠概览”和“暂无睡眠记录”。
+- 首页展示 12 月 27 日的合成示例。23:42 至 07:46 间清醒 22 分钟，实际睡眠 7 小时 42 分。下午的两次零星小睡单列，共 38 分钟。
+- 点时长进入详情，拖动时间轴查看阶段和心率。点分数查看计算依据。
+- 用日期切换示例。12 月 25 日晚睡，24 日多次清醒，23 日只有小睡记录。
+- 趋势可选最近 7、30、90 天。点任一日查看当晚详情。设置可调夜间目标。
+- AI 顾问是本地规则模拟。切换日期或保存目标会重置对话，刷新恢复默认设置。不输入密钥，不请求健康权限。
 
-真机调试前，在 Signing & Capabilities 中选择自己的开发团队，并确认 Bundle Identifier 可用。
+## 开发与验证
 
-开发约定见 [AGENTS.md](AGENTS.md)。请勿向仓库提交个人健康数据。
+原型源码在 prototype 目录。执行 `node prototype/build.mjs` 重新生成单文件，执行 `node tests/data.mjs` 检查数据口径。安装 Python Playwright 和 Chrome 的开发机还可运行 `python tests/preview.py` 验证离线交互。
+
+原生 SwiftUI 工程目前仅有入口和空状态。用户确认设计后再移植，后续在用户虚拟机用 Xcode 打开 SleepHealth.xcodeproj。没有自动编译和打包流程。
+
+[计划](docs/开发计划.md) · [数据与算法](docs/数据接口.md) · [复核记录](docs/复核记录.md) · [协作约定](AGENTS.md)
