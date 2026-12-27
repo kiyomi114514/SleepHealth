@@ -302,10 +302,10 @@ private struct HealthPermissionLinks: View {
 
     var body: some View {
         if !store.isDemo {
-            Group {
+            VStack(alignment: .leading, spacing: 0) {
                 if compact {
                     ViewThatFits(in: .horizontal) {
-                        HStack(spacing: 12) { actions }
+                        HStack(spacing: 12) { actions }.fixedSize(horizontal: true, vertical: false)
                         VStack(alignment: .leading, spacing: 4) { actions }
                     }
                     .font(.subheadline.weight(.medium))
@@ -329,19 +329,22 @@ private struct HealthPermissionLinks: View {
         } label: {
             Label("打开健康", systemImage: "heart.fill")
                 .padding(.horizontal, compact ? 12 : 0)
-                .frame(minHeight: 44)
-                .background(compact ? SleepTheme.accent : Color.clear, in: Capsule())
-                .foregroundStyle(compact ? Color.white : SleepTheme.accent)
+                .frame(maxWidth: compact ? nil : .infinity, minHeight: 44, alignment: .leading)
+                .contentShape(Rectangle())
+                .background(compact ? SleepTheme.accent.opacity(0.14) : Color.clear, in: Capsule())
+                .foregroundStyle(SleepTheme.accent)
         }
         .buttonStyle(.borderless)
         .accessibilityHint(Self.instructions)
+        if !compact { Divider() }
         Button {
             open(UIApplication.openSettingsURLString)
         } label: {
             Label("打开系统设置", systemImage: "gearshape")
                 .padding(.horizontal, compact ? 12 : 0)
-                .frame(minHeight: 44)
-                .background(compact ? SleepTheme.accent.opacity(0.12) : Color.clear, in: Capsule())
+                .frame(maxWidth: compact ? nil : .infinity, minHeight: 44, alignment: .leading)
+                .contentShape(Rectangle())
+                .background(compact ? SleepTheme.accent.opacity(0.08) : Color.clear, in: Capsule())
         }
         .buttonStyle(.borderless)
         .accessibilityHint("前往眠记的系统设置页")
