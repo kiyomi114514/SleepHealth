@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 // MARK: - 独立设置 Sheet（含导航与关闭）
 
@@ -112,10 +113,16 @@ struct SleepSettingsView: View {
                         }
                     }
                     .disabled(store.isLoading || store.isDemo)
+
+                    HealthPermissionLinks(compact: false)
                 } header: {
                     Text("Apple 健康")
                 } footer: {
-                    Text("仅申请「睡眠」类别的只读权限，默认在设备本地统计。系统隐私机制不会告知应用授权结果；若暂无记录，可能还没有睡眠数据，或可在系统「设置 > 健康 > 数据访问与设备」中查看权限。")
+                    if store.isDemo {
+                        Text("演示模式不请求健康权限。")
+                    } else {
+                        Text("仅读取睡眠。系统设置里没有开关时，\(HealthPermissionLinks.instructions)")
+                    }
                 }
 
                 // 3. 可选 DeepSeek 睡眠解读与 Keychain 密钥管理
@@ -283,6 +290,75 @@ struct SleepSettingsView: View {
     }
 }
 
+// The supported Settings URL opens our app page. Sleep access can also be
+// managed from the user's profile in Health if iOS omits it from that page.
+private struct HealthPermissionLinks: View {
+    let compact: Bool
+    @Environment(SleepStore.self) private var store
+    @State private var showManualSteps = false
+
+    static let instructions = "在「健康」中点「摘要」右上角头像，在「隐私」下点「App」→「眠记」，打开「睡眠」。"
+    static let missingApp = "请先在眠记点「连接健康」。如果一直没有授权弹窗，重签后的应用可能缺少 HealthKit 权限，系统设置无法补上这项能力。"
+
+    var body: some View {
+        if !store.isDemo {
+            Group {
+                if compact {
+                    ViewThatFits(in: .horizontal) {
+                        HStack(spacing: 12) { actions }
+                        VStack(alignment: .leading, spacing: 4) { actions }
+                    }
+                    .font(.subheadline.weight(.medium))
+                } else {
+                    actions
+                }
+            }
+            .tint(SleepTheme.accent)
+            .disabled(store.isLoading)
+            .alert("无法打开页面", isPresented: $showManualSteps) {
+                Button("知道了", role: .cancel) {}
+            } message: {
+                Text(Self.instructions)
+            }
+        }
+    }
+
+    @ViewBuilder private var actions: some View {
+        Button {
+            open("x-apple-health://")
+        } label: {
+            Label("打开健康", systemImage: "heart.fill")
+                .padding(.horizontal, compact ? 12 : 0)
+                .frame(minHeight: 44)
+                .background(compact ? SleepTheme.accent : Color.clear, in: Capsule())
+                .foregroundStyle(compact ? Color.white : SleepTheme.accent)
+        }
+        .buttonStyle(.borderless)
+        .accessibilityHint(Self.instructions)
+        Button {
+            open(UIApplication.openSettingsURLString)
+        } label: {
+            Label("打开系统设置", systemImage: "gearshape")
+                .padding(.horizontal, compact ? 12 : 0)
+                .frame(minHeight: 44)
+                .background(compact ? SleepTheme.accent.opacity(0.12) : Color.clear, in: Capsule())
+        }
+        .buttonStyle(.borderless)
+        .accessibilityHint("前往眠记的系统设置页")
+    }
+
+    private func open(_ location: String) {
+        guard !store.isDemo, !store.isLoading, let url = URL(string: location) else { return }
+        Task { @MainActor in
+            if await UIApplication.shared.open(url) {
+                store.prepareForPermissionReview()
+            } else {
+                showManualSteps = true
+            }
+        }
+    }
+}
+
 // MARK: - 首页紧凑连接引导卡
 
 struct ConnectionView: View {
@@ -309,7 +385,7 @@ struct ConnectionView: View {
         if store.connected {
             return "只读睡眠记录，本地处理不上传。"
         }
-        return "授权后只读睡眠数据，用于展示真实时长与趋势。"
+        return "首次使用请点「连接健康」，在弹窗中打开「睡眠」并允许读取。"
     }
 
     private var actionTitle: String {
@@ -375,6 +451,16 @@ struct ConnectionView: View {
                 .disabled(store.isLoading)
             }
 
+            if !store.isDemo && !store.isLoading {
+                HealthPermissionLinks(compact: true)
+                if store.message != nil {
+                    Text(HealthPermissionLinks.instructions)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+
             if !store.connected || store.isDemo || (store.message?.isEmpty == false) {
                 Button {
                     withAnimation(.easeInOut(duration: 0.2)) {
@@ -383,7 +469,7 @@ struct ConnectionView: View {
                 } label: {
                     HStack(spacing: 4) {
                         Image(systemName: "questionmark.circle")
-                        Text("授权与无数据说明")
+                        Text("找不到眠记或睡眠开关？")
                         Spacer(minLength: 0)
                         Image(systemName: showHelp ? "chevron.up" : "chevron.down")
                     }
@@ -393,7 +479,7 @@ struct ConnectionView: View {
                 .buttonStyle(.plain)
 
                 if showHelp {
-                    Text("应用仅申请 Apple 健康中的「睡眠」只读权限，不会推断是否已拒绝授权。若连接后没有显示记录，可能是暂无睡眠数据，或尚未开启读取权限；可点击重试，或前往系统「设置 > 健康 > 数据访问与设备」检查。")
+                    Text(HealthPermissionLinks.missingApp + " 没有记录也可能是所选时间内没有睡眠数据。")
                         .font(.caption2)
                         .foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)

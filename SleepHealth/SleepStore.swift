@@ -40,6 +40,8 @@ final class SleepStore {
     private var overrides = [String: SleepKind]()
     private var preferences: LocalPreferences?
     private var database: ModelContainer?
+    @ObservationIgnored private var canRetryRead = false
+    @ObservationIgnored private var retryOnReturn = false
 
     init(demo: Bool = false) {
         let cal = Self.localCalendar()
@@ -134,13 +136,20 @@ final class SleepStore {
 
     func connect() { load(ask: true) }
 
+    // A first read may have failed before we could save the connection.
+    // Only retry if the user has attempted to connect and opened permission settings.
+    func prepareForPermissionReview() {
+        retryOnReturn = !isDemo && !connected && canRetryRead
+    }
+
     func pullToRefresh() async {
         guard connected else { return }
         await load(ask: false)?.value
     }
 
     func refresh() {
-        if connected {
+        if connected || retryOnReturn {
+            retryOnReturn = false
             load(ask: false)
         } else if !isDemo && !isLoading {
             calendar = Self.localCalendar()
@@ -153,6 +162,7 @@ final class SleepStore {
     private func load(ask: Bool) -> Task<Void, Never>? {
         guard !isDemo, !isLoading else { return nil }
         isLoading = true
+        canRetryRead = false
         message = nil
         let local = Self.localCalendar()
         let now = Date()
@@ -163,10 +173,11 @@ final class SleepStore {
                 records = try await HealthReader().read(ask: ask, now: now, calendar: local)
                 connected = true
                 save()
-            } catch HealthReader.Failure.unavailable {
-                message = "此设备暂不支持 Apple 健康。"
+            } catch let failure as HealthReader.Failure {
+                if case .query = failure { canRetryRead = true }
+                message = failure.message
             } catch {
-                message = "暂时无法读取睡眠记录，请解锁设备并检查健康设置后重试。"
+                message = "暂时无法读取睡眠。请解锁后重试，或打开「健康」检查权限。"
             }
             if raw != records || local.timeZone != calendar.timeZone || !local.isDate(now, inSameDayAs: end) {
                 let selected = isLatest ? nil : day.date
@@ -180,7 +191,7 @@ final class SleepStore {
                 }
             }
             if message == nil && days.allSatisfy({ $0.sessions.isEmpty }) {
-                message = "近 90 天没有可读取的记录。可检查健康中的睡眠数据和共享设置后重试。"
+                message = "近 90 天没有可读取的睡眠记录。请检查「健康」中的睡眠数据和权限。"
             }
         }
     }

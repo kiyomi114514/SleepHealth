@@ -47,6 +47,8 @@ jobs:
           "$RUNNER_TEMP/advisor"
           swiftc -swift-version 6 SleepHealth/AppUpdates.swift tests/UpdateChecks.swift -o "$RUNNER_TEMP/updates"
           "$RUNNER_TEMP/updates"
+          swiftc -swift-version 6 SleepHealth/HealthReadFailure.swift tests/PermissionChecks.swift -o "$RUNNER_TEMP/permissions"
+          "$RUNNER_TEMP/permissions"
 
       - name: Check capabilities and package for re-signing
         run: |
