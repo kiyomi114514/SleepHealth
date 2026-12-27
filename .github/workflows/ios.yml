@@ -49,6 +49,8 @@ jobs:
           "$RUNNER_TEMP/updates"
           swiftc -swift-version 6 SleepHealth/HealthReadFailure.swift tests/PermissionChecks.swift -o "$RUNNER_TEMP/permissions"
           "$RUNNER_TEMP/permissions"
+          swiftc -swift-version 6 SleepHealth/SleepAnalysis.swift SleepHealth/SleepImport.swift tests/ImportChecks.swift -o "$RUNNER_TEMP/imports"
+          "$RUNNER_TEMP/imports"
 
       - name: Check capabilities and package for re-signing
         run: |
@@ -60,6 +62,7 @@ jobs:
           test -n "$(plutil -extract NSHealthShareUsageDescription raw "$app/Info.plist")"
           test "$(plutil -extract CFBundleIdentifier raw "$app/Info.plist")" = com.kiyomi114514.SleepHealth
           test "$(plutil -extract DTPlatformName raw "$app/Info.plist")" = iphoneos
+          test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleURLTypes:0:CFBundleURLSchemes:0' "$app/Info.plist")" = sleephealth
           lipo "$app/SleepHealth" -verify_arch arm64
           # An ad hoc signature carries the entitlement request without personal signing assets.
           codesign --force --sign - --entitlements SleepHealth.entitlements "$app"

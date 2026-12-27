@@ -11,6 +11,8 @@ struct SleepSettingsView: View {
     @State private var keyInput = ""
     @State private var keyFeedback: KeyFeedback?
     @State private var showDeleteKeyAlert = false
+    @State private var showImportSheet = false
+    @State private var showClearImportedAlert = false
 
     private struct KeyFeedback {
         let message: String
@@ -115,13 +117,45 @@ struct SleepSettingsView: View {
                     .disabled(store.isLoading || store.isDemo)
 
                     HealthPermissionLinks(compact: false)
+
+                    if !store.isDemo {
+                        Button {
+                            showImportSheet = true
+                        } label: {
+                            HStack {
+                                Label("快捷指令 / 文件导入睡眠", systemImage: "square.and.arrow.down.on.square")
+                                    .foregroundStyle(SleepTheme.accent)
+                                Spacer()
+                                Image(systemName: "chevron.right")
+                                    .font(.caption.weight(.semibold))
+                                    .foregroundStyle(.secondary)
+                            }
+                        }
+
+                        if let archive = store.importedArchive, !archive.records.isEmpty {
+                            HStack {
+                                Text("本地导入记录")
+                                Spacer()
+                                Text("共 \(archive.records.count) 段")
+                                    .foregroundStyle(.secondary)
+                                    .monospacedDigit()
+                            }
+                            .font(.footnote)
+
+                            Button(role: .destructive) {
+                                showClearImportedAlert = true
+                            } label: {
+                                Label("清除已导入睡眠数据", systemImage: "trash")
+                            }
+                        }
+                    }
                 } header: {
-                    Text("Apple 健康")
+                    Text("Apple 健康与导入")
                 } footer: {
                     if store.isDemo {
                         Text("演示模式不请求健康权限。")
                     } else {
-                        Text("仅读取睡眠。系统设置里没有开关时，\(HealthPermissionLinks.instructions)")
+                        Text("免费侧载若无法直接授权健康，可用「快捷指令 / 文件导入睡眠」定时同步最近 90 天真实记录，全本地处理。")
                     }
                 }
 
@@ -257,6 +291,20 @@ struct SleepSettingsView: View {
             } message: {
                 Text("删除后将从系统钥匙串移除该密钥，你仍可随时使用本地睡眠分析。")
             }
+            .alert("清除已导入的睡眠数据？", isPresented: $showClearImportedAlert) {
+                Button("取消", role: .cancel) {}
+                Button("清除", role: .destructive) {
+                    store.clearImportedData()
+                }
+            } message: {
+                Text("仅删除眠记本机保存的导入记录，不会改动 Apple 健康中的原始数据。")
+            }
+            .sheet(isPresented: $showImportSheet) {
+                SleepImportSheet()
+                    .presentationDragIndicator(.visible)
+                    .presentationCornerRadius(28)
+                    .presentationBackground(SleepTheme.background)
+            }
         }
     }
 
@@ -264,7 +312,13 @@ struct SleepSettingsView: View {
         if store.isDemo {
             return "模拟数据"
         }
-        return store.connected ? "Apple 健康（只读）" : "未连接"
+        if store.connected {
+            return "Apple 健康（只读）"
+        }
+        if let archive = store.importedArchive, !archive.records.isEmpty {
+            return "本地导入（\(archive.sourceName)）"
+        }
+        return "未连接"
     }
 
     private func saveKey() {
@@ -455,6 +509,27 @@ struct ConnectionView: View {
             }
 
             if !store.isDemo && !store.isLoading {
+                Button {
+                    store.sheet = .importSleep
+                } label: {
+                    HStack(spacing: 8) {
+                        Image(systemName: "square.and.arrow.down.on.square")
+                            .font(.subheadline.weight(.semibold))
+                        Text("快捷指令 / 文件导入（免费签名可用）")
+                            .font(.subheadline.weight(.semibold))
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.85)
+                        Spacer(minLength: 0)
+                        Image(systemName: "chevron.right")
+                            .font(.caption.weight(.semibold))
+                    }
+                    .foregroundStyle(.white)
+                    .padding(.horizontal, 12)
+                    .frame(maxWidth: .infinity, minHeight: 40, alignment: .leading)
+                    .background(SleepTheme.accent, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                }
+                .buttonStyle(.plain)
+
                 HealthPermissionLinks(compact: true)
                 if store.message != nil {
                     Text(HealthPermissionLinks.instructions)

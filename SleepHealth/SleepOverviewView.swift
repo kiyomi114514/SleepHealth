@@ -38,7 +38,35 @@ private struct SleepHomeTabView: View {
         NavigationStack {
             ScrollView {
                 VStack(spacing: 10) {
-                    if !store.isDemo && (!store.connected || store.message != nil || store.isLoading) {
+                    if let banner = store.importBanner, !store.isDemo {
+                        HStack(alignment: .center, spacing: 8) {
+                            Image(systemName: "checkmark.circle.fill")
+                                .font(.subheadline.weight(.semibold))
+                                .foregroundStyle(SleepTheme.accent)
+                            Text(banner)
+                                .font(.caption)
+                                .foregroundStyle(SleepTheme.ink)
+                                .fixedSize(horizontal: false, vertical: true)
+                            Spacer(minLength: 4)
+                            Button {
+                                store.dismissImportBanner()
+                            } label: {
+                                Image(systemName: "xmark")
+                                    .font(.caption2.weight(.semibold))
+                                    .foregroundStyle(SleepTheme.muted)
+                                    .frame(width: 28, height: 28)
+                                    .contentShape(Rectangle())
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityLabel("关闭同步提示")
+                        }
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 8)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .background(SleepTheme.accent.opacity(0.11), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                    }
+
+                    if !store.isDemo && (!store.hasDataSource || store.message != nil || store.isLoading) {
                         ConnectionView()
                     }
 
@@ -1075,7 +1103,7 @@ private struct SleepCardButtonStyle: ButtonStyle {
     }
 }
 
-private extension View {
+extension View {
     func sleepCardSurface(cornerRadius: CGFloat) -> some View {
         self
             .background(

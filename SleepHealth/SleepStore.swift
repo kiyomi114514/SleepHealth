@@ -1,6 +1,7 @@
 import Foundation
 import Observation
 import SwiftData
+import UIKit
 
 @Model
 final class LocalPreferences {
@@ -11,7 +12,7 @@ final class LocalPreferences {
 }
 
 enum SleepSheet: String, Identifiable {
-    case calendar, settings, detail, naps, report
+    case calendar, settings, detail, naps, report, importSleep
     var id: String { rawValue }
 }
 
@@ -25,10 +26,15 @@ final class SleepStore {
     private(set) var goal = 480
     private(set) var days: [SleepDay]
     private(set) var connected = false
+    private(set) var importedArchive: ImportedSleepArchive?
     private(set) var isLoading = false
     private(set) var index = 89
     private(set) var message: String?
+    private(set) var importBanner: String?
+    private(set) var importError: String?
     private(set) var storageWarning: String?
+    var hasImportedData: Bool { !(importedArchive?.records.isEmpty ?? true) }
+    var hasDataSource: Bool { connected || hasImportedData }
     var day: SleepDay { days[index] }
     var sessions: [SleepSession] { day.sessions }
     var isFirst: Bool { index == 0 }
@@ -53,7 +59,12 @@ final class SleepStore {
         raw = input.sessions
         advisor = Advisor(isDemo: demo)
         days = SleepAnalysis.days(input.sessions, ending: input.end, calendar: cal, goal: 480, demo: demo)
-        if !demo { restore() }
+        if !demo {
+            restore()
+            if !connected {
+                reloadImportedFromDisk(announce: false)
+            }
+        }
     }
 
     private static func localCalendar() -> Calendar {
@@ -143,8 +154,11 @@ final class SleepStore {
     }
 
     func pullToRefresh() async {
-        guard connected else { return }
-        await load(ask: false)?.value
+        if connected {
+            await load(ask: false)?.value
+        } else if hasImportedData {
+            reloadImportedFromDisk(announce: false)
+        }
     }
 
     func refresh() {
@@ -152,10 +166,193 @@ final class SleepStore {
             retryOnReturn = false
             load(ask: false)
         } else if !isDemo && !isLoading {
+            reloadImportedFromDisk(announce: false)
+        }
+    }
+
+    func dismissImportBanner() {
+        importBanner = nil
+    }
+
+    func reloadImportedFromDisk(announce: Bool = true) {
+        guard !isDemo else { return }
+        let local = Self.localCalendar()
+        let now = Date()
+        let loaded = ImportedSleepStore.load()
+        let previousUpdated = importedArchive?.updatedAt
+        importedArchive = loaded
+
+        guard !connected else { return }
+        let records = loaded.map { SleepAnalysis.classify($0.segments, calendar: local) } ?? []
+        if raw != records || local.timeZone != calendar.timeZone || !local.isDate(now, inSameDayAs: end) {
+            let selected = isLatest ? nil : day.date
+            raw = records
+            calendar = local
+            end = now
+            recalculate()
+            if let selected {
+                index = days.firstIndex { local.isDate($0.date, inSameDayAs: selected) }
+                    ?? (selected < days[0].date ? 0 : days.count - 1)
+            }
+        }
+        if let loaded, !loaded.records.isEmpty {
+            message = nil
+            importError = nil
+            if announce && previousUpdated != loaded.updatedAt {
+                importBanner = "已从\(loaded.sourceName)同步睡眠记录（当前共 \(loaded.records.count) 段）。"
+            }
+        }
+    }
+
+    @discardableResult
+    func importText(_ text: String, sourceName: String) -> Result<SleepImportOutcome, SleepImportError> {
+        guard !isDemo else { return .failure(.emptyInput) }
+        let local = Self.localCalendar()
+        let now = Date()
+        do {
+            let (archive, outcome) = try ImportedSleepStore.importText(
+                text,
+                sourceName: sourceName,
+                now: now,
+                calendar: local
+            )
+            applyImported(archive: archive, outcome: outcome, now: now, calendar: local)
+            return .success(outcome)
+        } catch let error as SleepImportError {
+            importError = error.localizedDescription
+            return .failure(error)
+        } catch {
+            importError = SleepImportError.storageFailed.localizedDescription
+            return .failure(.storageFailed)
+        }
+    }
+
+    @discardableResult
+    func importFile(at url: URL, sourceName: String = "文件导入") -> Result<SleepImportOutcome, SleepImportError> {
+        guard !isDemo else { return .failure(.emptyInput) }
+        let local = Self.localCalendar()
+        let now = Date()
+        do {
+            let (archive, outcome) = try ImportedSleepStore.importFile(
+                at: url,
+                sourceName: sourceName,
+                now: now,
+                calendar: local
+            )
+            applyImported(archive: archive, outcome: outcome, now: now, calendar: local)
+            return .success(outcome)
+        } catch let error as SleepImportError {
+            importError = error.localizedDescription
+            return .failure(error)
+        } catch {
+            importError = SleepImportError.unreadableFile.localizedDescription
+            return .failure(.unreadableFile)
+        }
+    }
+
+    func handleIncomingURL(_ url: URL) {
+        guard !isDemo else { return }
+        if url.isFileURL {
+            let accessed = url.startAccessingSecurityScopedResource()
+            defer {
+                if accessed { url.stopAccessingSecurityScopedResource() }
+            }
+            let result = importFile(at: url, sourceName: "文件导入")
+            handleIncomingResult(result)
+            return
+        }
+
+        guard url.scheme?.lowercased() == "sleephealth" else { return }
+        let components = URLComponents(url: url, resolvingAgainstBaseURL: false)
+        let query = Dictionary(
+            (components?.queryItems ?? []).compactMap { item in
+                item.value.map { (item.name.lowercased(), $0) }
+            },
+            uniquingKeysWith: { _, latest in latest }
+        )
+
+        if let b64 = query["b64"], let decoded = decodeURLSafeBase64(b64) {
+            handleIncomingResult(importText(decoded, sourceName: "快捷指令"))
+            return
+        }
+        if let rawData = query["data"], !rawData.isEmpty {
+            let text = query["encoding"]?.lowercased() == "base64"
+                ? (decodeURLSafeBase64(rawData) ?? rawData)
+                : rawData
+            handleIncomingResult(importText(text, sourceName: "快捷指令"))
+            return
+        }
+        if query["source"]?.lowercased() == "clipboard" || components?.host?.lowercased() == "import" {
+            guard let clip = UIPasteboard.general.string, !clip.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+                importError = "剪贴板里没有睡眠记录。请先运行快捷指令，再打开眠记。"
+                sheet = .importSleep
+                return
+            }
+            handleIncomingResult(importText(clip, sourceName: "快捷指令"))
+        }
+    }
+
+    func clearImportedData() {
+        guard !isDemo else { return }
+        ImportedSleepStore.clear()
+        importedArchive = nil
+        importBanner = nil
+        importError = nil
+        if !connected {
+            raw = []
             calendar = Self.localCalendar()
             end = Date()
             recalculate()
         }
+    }
+
+    private func applyImported(
+        archive: ImportedSleepArchive,
+        outcome: SleepImportOutcome,
+        now: Date,
+        calendar local: Calendar
+    ) {
+        importedArchive = archive
+        if connected {
+            connected = false
+            save()
+        }
+        message = nil
+        importError = nil
+        importBanner = outcome.summaryText
+        let selected = isLatest ? nil : day.date
+        raw = SleepAnalysis.classify(archive.segments, calendar: local)
+        calendar = local
+        end = now
+        recalculate()
+        if let selected {
+            index = days.firstIndex { local.isDate($0.date, inSameDayAs: selected) }
+                ?? (selected < days[0].date ? 0 : days.count - 1)
+        }
+    }
+
+    private func handleIncomingResult(_ result: Result<SleepImportOutcome, SleepImportError>) {
+        switch result {
+        case .success:
+            tab = 0
+            if sheet == .importSleep {
+                sheet = nil
+            }
+        case .failure:
+            sheet = .importSleep
+        }
+    }
+
+    private func decodeURLSafeBase64(_ text: String) -> String? {
+        var padded = text
+            .replacingOccurrences(of: "-", with: "+")
+            .replacingOccurrences(of: "_", with: "/")
+        let remainder = padded.count % 4
+        if remainder != 0 {
+            padded += String(repeating: "=", count: 4 - remainder)
+        }
+        guard let data = Data(base64Encoded: padded) else { return nil }
+        return String(data: data, encoding: .utf8)
     }
 
     @discardableResult
@@ -169,15 +366,21 @@ final class SleepStore {
         return Task {
             defer { isLoading = false }
             var records = [SleepSession]()
+            var healthFailed = false
             do {
                 records = try await HealthReader().read(ask: ask, now: now, calendar: local)
                 connected = true
                 save()
             } catch let failure as HealthReader.Failure {
+                healthFailed = true
                 if case .query = failure { canRetryRead = true }
                 message = failure.message
             } catch {
+                healthFailed = true
                 message = "暂时无法读取睡眠。请解锁后重试，或打开「健康」检查权限。"
+            }
+            if healthFailed && !connected && hasImportedData {
+                return
             }
             if raw != records || local.timeZone != calendar.timeZone || !local.isDate(now, inSameDayAs: end) {
                 let selected = isLatest ? nil : day.date

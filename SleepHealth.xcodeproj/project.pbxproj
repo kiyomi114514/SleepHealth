@@ -145,9 +145,10 @@
 			buildSettings = {
 				CODE_SIGN_ENTITLEMENTS = SleepHealth.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 2;
+				CURRENT_PROJECT_VERSION = 3;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "SleepHealth-Info.plist";
 				INFOPLIST_KEY_CFBundleDisplayName = "眠记";
 				INFOPLIST_KEY_NSHealthShareUsageDescription = "只读取睡眠记录，用于在本机区分主睡眠和小睡、计算睡眠时长和近期趋势。";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
@@ -155,7 +156,7 @@
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait";
 				LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/Frameworks");
-				MARKETING_VERSION = 0.1.1;
+				MARKETING_VERSION = 0.1.2;
 				PRODUCT_BUNDLE_IDENTIFIER = com.kiyomi114514.SleepHealth;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
@@ -170,9 +171,10 @@
 			buildSettings = {
 				CODE_SIGN_ENTITLEMENTS = SleepHealth.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 2;
+				CURRENT_PROJECT_VERSION = 3;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "SleepHealth-Info.plist";
 				INFOPLIST_KEY_CFBundleDisplayName = "眠记";
 				INFOPLIST_KEY_NSHealthShareUsageDescription = "只读取睡眠记录，用于在本机区分主睡眠和小睡、计算睡眠时长和近期趋势。";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
@@ -180,7 +182,7 @@
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait";
 				LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/Frameworks");
-				MARKETING_VERSION = 0.1.1;
+				MARKETING_VERSION = 0.1.2;
 				PRODUCT_BUNDLE_IDENTIFIER = com.kiyomi114514.SleepHealth;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";

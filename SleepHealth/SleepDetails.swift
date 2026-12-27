@@ -24,6 +24,8 @@ struct SleepSheetView: View {
                 }
             case .settings:
                 SleepSettingsView()
+            case .importSleep:
+                SleepImportSheet()
             }
         }
         .tint(SleepTheme.accent)

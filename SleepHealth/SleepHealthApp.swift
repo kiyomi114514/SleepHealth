@@ -18,6 +18,12 @@ struct SleepHealthApp: App {
                 .onReceive(NotificationCenter.default.publisher(for: UIApplication.significantTimeChangeNotification)) { _ in
                     store.refresh()
                 }
+                .onReceive(NotificationCenter.default.publisher(for: .sleepHealthDidImport)) { _ in
+                    store.reloadImportedFromDisk()
+                }
+                .onOpenURL { url in
+                    store.handleIncomingURL(url)
+                }
         }
     }
 }
