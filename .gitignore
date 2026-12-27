@@ -1,0 +1,45 @@
+# Xcode and Swift
+DerivedData/
+build/
+.build/
+.swiftpm/
+xcuserdata/
+*.xcuserstate
+*.xcarchive/
+*.xcresult/
+*.ipa
+*.dSYM/
+*.dSYM.zip
+
+# Local signing and configuration
+*.p12
+*.p8
+*.cer
+*.mobileprovision
+*.provisionprofile
+*.pem
+*.key
+.env
+.env.*
+!.env.example
+Secrets.xcconfig
+Local.xcconfig
+
+# Personal health data and local diagnostics
+PrivateData/
+HealthExports/
+apple_health_export/
+export.xml
+export_cda.xml
+export.zip
+*.sqlite*
+*.log
+
+# macOS and Windows
+.DS_Store
+Thumbs.db
+Desktop.ini
+Screenshots/
+*.heic
+*.heif
+__pycache__/
