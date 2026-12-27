@@ -42,7 +42,8 @@
    - 提交消息末尾附 `[skip ci]`，推送到 `origin/main`（不自动触发编译）。
 3. **手动触发云编译并下载 IPA**：
    - 触发工作流：`gh workflow run ios.yml -R kiyomi114514/SleepHealth -f runner=macos-26-intel`（或在 GitHub Actions 页面手动运行 `Build SleepHealth IPA`）。
-   - 查看状态与日志：`gh run list -R kiyomi114514/SleepHealth --limit 5`、`gh run view <run-id> -R kiyomi114514/SleepHealth --log`。工作流会自动编译 `Release` `arm64` 真机包、运行 5 项离线检查（`data.mjs`、`main.swift`、`AdvisorChecks.swift`、`UpdateChecks.swift`、`PermissionChecks.swift`）、校验无 `embedded.mobileprovision` 且临时签名含 `com.apple.developer.healthkit`，并输出 `SleepHealth.ipa` 的 SHA-256。
+   - 查看状态与日志：`gh run list -R kiyomi114514/SleepHealth --limit 5`、`gh run view <run-id> -R kiyomi114514/SleepHealth --log`。工作流会自动编译 `Release` `arm64` 真机包、提取 `Metadata.appintents`、运行 6 项离线检查（`data.mjs`、`main.swift`、`AdvisorChecks.swift`、`UpdateChecks.swift`、`PermissionChecks.swift`、`ImportChecks.swift`）、校验无 `embedded.mobileprovision`、保留 `sleephealth` URL Scheme 且临时签名含 `com.apple.developer.healthkit`，并输出 `SleepHealth.ipa` 的 SHA-256。
+   - 免费侧载兼容说明：免费 Apple ID 通过 Sideloadly / SideStore 重签会剥离 `com.apple.developer.healthkit`；0.1.2 起内置「快捷指令 / 文件导入」（`AppIntents` + `sleephealth://import` + `export.xml`），无需健康签名权限即可本地同步睡眠数据。
    - 下载产物：`gh run download <run-id> -R kiyomi114514/SleepHealth -n SleepHealth-IPA -D <目标目录>`，并核对本地 SHA-256、版本号（`CFBundleShortVersionString` / `CFBundleVersion`）及权限字段与构建日志一致。
 4. **文档与发布边界**：
    - 将构建链接、SHA-256、已验证项与未验证项记入 `docs/复核记录.md`。
