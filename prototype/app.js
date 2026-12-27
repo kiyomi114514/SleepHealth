@@ -167,10 +167,19 @@ document.addEventListener('click',e=>{
   const {act,value}=btn.dataset
   if(Object.hasOwn(screens,act))return modal(act)
   if(act==='close')return sheet.close()
-  if(act==='back'){stack.pop();return modal(stack.at(-1),true)}
+  if(act==='back'){
+    if(stack.length<2)return sheet.close()
+    stack.pop()
+    return modal(stack.at(-1),true)
+  }
   if(act==='ask')return ask(value)
   if(act==='retry'&&state.chat.length)return ask(state.chat.at(-1).q,true)
-  if(act==='reset')return location.reload()
+  if(act==='reset'){
+    sheet.close()
+    Object.assign(state,{idx:89,tab:'sleep',range:7,goal:480,metric:'sleep',chat:[]})
+    recalc()
+    return render(true)
+  }
   if(act==='save'){
     state.goal=Number(document.getElementById('goal').value)
     state.chat=[];recalc()
@@ -188,5 +197,40 @@ document.addEventListener('click',e=>{
   if(act==='metric')state.metric=value
   render()
   if(act==='save')modal('settings')
+})
+// Keep vertical scrolling native. Dragging the title area dismisses a sheet.
+let gesture
+document.addEventListener('pointerdown',e=>{
+  gesture=null
+  if(!e.isPrimary||e.button!==0)return
+  const dragSheet=e.target.closest('.sheet-top')&&!e.target.closest('button')
+  const zone=dragSheet?e.target.closest('.sheet-top'):e.target.closest('.hero')
+  if(!zone)return
+  gesture={id:e.pointerId,x:e.clientX,y:e.clientY,zone,dragSheet}
+  zone.setPointerCapture(e.pointerId)
+})
+document.addEventListener('pointercancel',()=>{gesture=null})
+document.addEventListener('pointerup',e=>{
+  if(!gesture||gesture.id!==e.pointerId)return
+  const {x,y,zone,dragSheet}=gesture
+  gesture=null
+  const dx=e.clientX-x,dy=e.clientY-y
+  if(dragSheet){
+    if(dy>48&&dy>Math.abs(dx))sheet.close()
+    return
+  }
+  const tap=e.pointerType==='touch' && Math.hypot(dx,dy)<10 && zone.matches('button')
+  if(!tap && (Math.abs(dx)<42 || Math.abs(dx)<Math.abs(dy)*1.5))return
+  // A swipe must not open details. A quick touch after a swipe may lack a browser click.
+  const ignore=event=>{event.stopPropagation();event.preventDefault()}
+  zone.addEventListener('click',ignore,{once:true,capture:true})
+  setTimeout(()=>zone.removeEventListener('click',ignore,true),350)
+  if(tap){
+    modal('detail')
+    return
+  }
+  const button=document.querySelector(dx<0?'[data-act="next"]':'[data-act="prev"]')
+  // Finish dispatching touchend before replacing its target.
+  requestAnimationFrame(()=>{if(button?.isConnected)button.click()})
 })
 render()

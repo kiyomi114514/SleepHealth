@@ -45,10 +45,6 @@ function trendPage() {
   return `
     <section class="trend-page" aria-label="睡眠趋势">
       <header class="trend-head">
-        <div class="trend-title-wrap">
-          <h1 class="trend-title">睡眠趋势</h1>
-          <p class="trend-sub">近 ${range} 天 · ${_subEsc(activeMetric ? activeMetric.label : '时长')}变化与阶段对比</p>
-        </div>
         <div class="trend-seg" role="group" aria-label="时间范围">${rangeBtns}</div>
       </header>
 
@@ -136,10 +132,6 @@ function aiPage(d) {
       <header class="ai-head">
         <div class="ai-head-top">
           <div class="ai-title-wrap">
-            <div class="ai-title-row">
-              <h1 class="ai-title">AI 顾问</h1>
-              <span class="ai-badge"><span class="ai-dot" aria-hidden="true"></span>本地模拟</span>
-            </div>
             <div class="ai-meta">
               <span class="ai-day">${_subEsc(labelText)}</span>
               <span>本地规则解读，不上传个人记录</span>

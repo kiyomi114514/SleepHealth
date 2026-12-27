@@ -1,0 +1,36 @@
+/* The display and its content both use the portrait coordinate system. */
+html.studio, .studio body {height:100%; overflow:hidden; background:#e7e9f1}
+.studio body {display:grid;place-items:center;background:radial-gradient(ellipse at 50% 35%,#fff,#e7e2f2)}
+@media (prefers-color-scheme:dark){
+ html.studio,.studio body{background:radial-gradient(ellipse at 50% 35%,#362c49,#120f1b)}
+}
+#device {
+  position:absolute;top:50%;left:50%;width:402px;height:874px;
+  transform:translate(-50%,-50%) scale(var(--scale));
+  border-radius:62px;
+  background:#07070a;
+  box-shadow:0 0 0 9px #08090c,0 0 0 10px #505154,0 0 0 11px #c9c7c5,
+    0 0 0 13px #65666a,0 0 0 14px #1c1b1c,0 22px 48px 10px #16173142;
+}
+#device iframe{display:block;border:none;width:100%;height:100%;border-radius:inherit;clip-path:inset(0 round 62px)}
+#device::before,#device::after{
+  content:'';position:absolute;top:150px;left:-17px;height:34px;width:4px;
+  background:linear-gradient(90deg,#272729,#909192);border-radius:2px 0 0 2px;
+}
+#device::after{top:226px;height:65px;box-shadow:0 81px #47474b,432px 56px #47474b,432px 83px #47474b}
+#system-bar {
+  position:absolute;top:0;left:0;right:0;height:62px;
+  display:flex;align-items:center;justify-content:space-between;
+  padding:1px 35px 0 55px;color:var(--ink);font:650 17px/1 -apple-system,system-ui,sans-serif;
+  letter-spacing:-.6px;pointer-events:none;user-select:none;
+}
+#system-bar i{position:absolute;top:14px;left:138.33px;width:125.33px;height:36.67px;background:black;border-radius:22px}
+#system-bar i::after{content:'';position:absolute;right:11px;top:11px;width:14px;height:14px;border-radius:50%;background:radial-gradient(ellipse at 55% 45%,#253453,#10111b 39%,#030305 65%);box-shadow:0 0 0 1px #111}
+#device .indicator{position:absolute;bottom:8px;left:50%;width:137px;height:5px;border-radius:10px;background:var(--ink);transform:translateX(-50%);pointer-events:none}
+:root{--safe-top:env(safe-area-inset-top,0px);--safe-bottom:env(safe-area-inset-bottom,0px)}
+:root.simulated{--safe-top:62px;--safe-bottom:34px;scrollbar-width:none}
+.simulated ::-webkit-scrollbar{display:none}
+.simulated body::after{
+  content:'';position:fixed;inset:0 0 auto;height:62px;z-index:100;pointer-events:none;
+  background:var(--bar-bg);backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px);
+}

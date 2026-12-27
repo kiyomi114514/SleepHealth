@@ -4,27 +4,39 @@ function header() {
     ['trend', 'chart', '趋势'],
     ['ai', 'spark', 'AI 顾问']
   ];
-  return `<header class="topbar">
-    <div class="topbar-in">
-      <div class="brand">
-        <span class="brand-mark" aria-hidden="true">
-          <span class="brand-moon">${icon('moon', 16)}</span>
-          <span class="brand-star">${icon('spark', 9)}</span>
-        </span>
-        <span class="brand-name">眠记</span>
-      </div>
-      <nav class="nav" aria-label="主导航">
-        ${tabs.map(([id, ic, label]) => {
-          const on = state.tab === id;
-          return `<button type="button" class="nav-btn${on ? ' on' : ''}" data-act="${id}"${on ? ' aria-current="page"' : ''}>${icon(ic, 17)}<span>${label}</span></button>`;
-        }).join('')}
-      </nav>
-      <div class="top-end">
-        <span class="sim-tag">模拟数据</span>
-        <button type="button" class="iconbtn" data-act="settings" aria-label="设置" title="设置">${icon('settings', 18)}</button>
+  const heading = tabs.find(([id])=>id===state.tab)[2];
+  return `<header class="i-top">
+    <div class="i-top-in">
+      <h1 class="i-title">${heading}</h1>
+      <div class="i-top-end">
+        <span class="i-sim">${state.tab==='ai'?'本地模拟':'模拟数据'}</span>
+        <button type="button" class="i-gear" data-act="settings" aria-label="设置" title="设置">${icon('settings', 18)}</button>
       </div>
     </div>
-  </header>`;
+  </header>
+  <nav class="i-dock" aria-label="主导航">
+    <div class="i-dock-in">
+      ${tabs.map(([id, ic, label]) => {
+        const on = state.tab === id;
+        return `<button type="button" class="i-tab${on ? ' on' : ''}" data-act="${id}"${on ? ' aria-current="page"' : ''}>
+          <span class="i-tab-ico" aria-hidden="true">${icon(ic, 20)}</span>
+          <span class="i-tab-lbl">${label}</span>
+        </button>`;
+      }).join('')}
+    </div>
+  </nav>`;
+}
+
+function dateRow(d, title, isFirst, isLast) {
+  const label = d && d.label ? esc(d.label) : '';
+  return `<div class="i-date" role="group" aria-label="${esc(title || '切换日期')}">
+    <button type="button" class="i-date-nav" data-act="prev" aria-label="上一天"${isFirst ? ' disabled' : ''}>${icon('left', 15)}</button>
+    <button type="button" class="i-date-pick" data-act="date" aria-label="选择日期">
+      <span class="i-date-ico" aria-hidden="true">${icon('calendar', 14)}</span>
+      <span class="i-date-lbl">${label}</span>
+    </button>
+    <button type="button" class="i-date-nav" data-act="next" aria-label="下一天"${isLast ? ' disabled' : ''}>${icon('right', 15)}</button>
+  </div>`;
 }
 
 function home(d) {
@@ -49,8 +61,9 @@ function home(d) {
         </div>
         <div class="scenery" aria-hidden="true">${nightArt()}</div>
       </section>`
-    : `<button type="button" class="hero" data-act="detail" aria-label="查看睡眠详情">
+    : `<button type="button" class="hero" data-act="detail" aria-label="查看夜间睡眠详情">
         <span class="hero-body">
+          <span class="night-title">${esc(title)} ${icon("right",15)}</span>
           <span class="hero-val">${big(d.sleep)}</span>
           <span class="hero-times">
             <span class="hero-time">${icon('bed', 15)}<span>入睡 ${esc(d.start)}</span></span>
@@ -58,7 +71,7 @@ function home(d) {
             <span class="hero-time">${icon('sun', 15)}<span>醒来 ${esc(d.end)}</span></span>
           </span>
           ${d.reason ? `<span class="hero-reason">${esc(d.reason)}</span>` : ''}
-          <span class="hero-more"><span>查看详情</span>${icon('right', 14)}</span>
+
         </span>
         <span class="scenery" aria-hidden="true">${nightArt()}</span>
       </button>`;
@@ -102,14 +115,7 @@ function home(d) {
   const tipTag = hasTip ? '今晚建议' : '睡眠洞察';
   const tipText = hasTip ? d.tip : '这晚缺少记录，查看近期睡眠时长。';
 
-  return `<div class="page-head">
-    <h1 class="page-title">${title}</h1>
-    <div class="date-ctl" role="group" aria-label="切换日期">
-      <button type="button" class="date-nav" data-act="prev" aria-label="上一天"${isFirst ? ' disabled' : ''}>${icon('left', 16)}</button>
-      <button type="button" class="date-pick" data-act="date" aria-label="选择日期">${icon('calendar', 15)}<span>${esc(d.label)}</span></button>
-      <button type="button" class="date-nav" data-act="next" aria-label="下一天"${isLast ? ' disabled' : ''}>${icon('right', 16)}</button>
-    </div>
-  </div>
+  return `${dateRow(d,title,isFirst,isLast)}
   ${heroHtml}
   <div class="home-grid">
     ${stagesHtml}
