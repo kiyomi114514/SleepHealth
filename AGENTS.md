@@ -23,3 +23,27 @@
 - 首轮交付单文件离线 HTML，使用合成数据与模拟解读。外观遵循苹果极简风、跟随系统明暗。用户已确认 c796a97 版紫色竖屏交互稿。后续按 docs/开发计划.md 先还原 SwiftUI，再接入 HealthKit。
 - 反重力 Gemini Neon High 主导页面及交互。Codex 负责数据、算法、集成和 Git。每个任务点完成后双方复核本次改动，修复后复查。在 docs/复核记录.md 记录结论和未验证项，不将模型审阅当作实测。
 - 先查可参考的开源实现与协议。后续由 Swift 在端上完成统计，可选直连 DeepSeek Flash。用户逐次确认发送的最少摘要，密钥只放 Keychain。原型不请求健康权限、不接收真实密钥、不联网。
+
+## 构建与验证步骤及前置依赖
+
+### 前置依赖
+
+- **本地开发机（Windows / macOS）**：Git、Node.js（运行原型构建与数据校验）、GitHub CLI（`gh`，需登录且具备 `repo` 与 `workflow` 权限以触发和下载云编译产物）；可选 Python 3 + Playwright + Chrome（用于 `tests/preview.py` 离线网页交互验证）。
+- **云编译与离线 Swift 自测**：GitHub Actions（`.github/workflows/ios.yml`），默认使用 `macos-26-intel`（可选 `macos-26` 或 `macos-15` + Xcode 26.3）与 Xcode 26（Swift 6.0、iPhoneOS SDK 26+）。
+- **真机安装与验收**：iOS 26.0+ iPhone（基准为 iPhone 16 Pro 竖屏），通过 SideStore（配合 Wi-Fi 与对应 VPN）或 Mac 上 Xcode 26 自动签名（勾选 HealthKit 能力）安装。
+
+### 标准构建与下载流程
+
+1. **本地原型与数据自测**：
+   - 修改原型后执行 `node prototype/build.mjs` 生成单文件 `SleepHealth-交互设计稿-V1.html`。
+   - 执行 `node tests/data.mjs` 验证 90 天合成数据与口径。
+2. **提交与推送源码**：
+   - 更新 `SleepHealth.xcodeproj/project.pbxproj` 中的 `MARKETING_VERSION` 与 `CURRENT_PROJECT_VERSION`（如需发新版本）。
+   - 提交消息末尾附 `[skip ci]`，推送到 `origin/main`（不自动触发编译）。
+3. **手动触发云编译并下载 IPA**：
+   - 触发工作流：`gh workflow run ios.yml -R kiyomi114514/SleepHealth -f runner=macos-26-intel`（或在 GitHub Actions 页面手动运行 `Build SleepHealth IPA`）。
+   - 查看状态与日志：`gh run list -R kiyomi114514/SleepHealth --limit 5`、`gh run view <run-id> -R kiyomi114514/SleepHealth --log`。工作流会自动编译 `Release` `arm64` 真机包、运行 5 项离线检查（`data.mjs`、`main.swift`、`AdvisorChecks.swift`、`UpdateChecks.swift`、`PermissionChecks.swift`）、校验无 `embedded.mobileprovision` 且临时签名含 `com.apple.developer.healthkit`，并输出 `SleepHealth.ipa` 的 SHA-256。
+   - 下载产物：`gh run download <run-id> -R kiyomi114514/SleepHealth -n SleepHealth-IPA -D <目标目录>`，并核对本地 SHA-256、版本号（`CFBundleShortVersionString` / `CFBundleVersion`）及权限字段与构建日志一致。
+4. **文档与发布边界**：
+   - 将构建链接、SHA-256、已验证项与未验证项记入 `docs/复核记录.md`。
+   - 仅在用户明确批准公开发布时，才向独立仓库 `kiyomi114514/SleepHealth-Releases` 创建对应标签（如 `v0.1.1`）并上传干净的 `SleepHealth.ipa`。
