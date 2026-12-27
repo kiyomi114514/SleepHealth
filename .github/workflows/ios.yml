@@ -2,18 +2,30 @@ name: Build SleepHealth IPA
 
 on:
   workflow_dispatch:
+    inputs:
+      runner:
+        description: macOS image
+        type: choice
+        default: macos-26
+        options:
+          - macos-26
+          - macos-15
 
 permissions:
   contents: read
 
 jobs:
   ios:
-    runs-on: macos-26
+    runs-on: ${{ inputs.runner == 'macos-15' && 'macos-15' || 'macos-26' }}
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           persist-credentials: false
+
+      - name: Select Xcode 26 on macOS 15
+        if: inputs.runner == 'macos-15'
+        run: echo "DEVELOPER_DIR=/Applications/Xcode_26.3.app/Contents/Developer" >> "$GITHUB_ENV"
 
       - name: Build iPhone release
         run: |
@@ -49,7 +61,7 @@ jobs:
           # An ad hoc signature carries the entitlement request without personal signing assets.
           codesign --force --sign - --entitlements SleepHealth.entitlements "$app"
           codesign --verify --strict "$app"
-          codesign -d --entitlements - "$app" > "$RUNNER_TEMP/entitlements.plist"
+          codesign -d --entitlements - --xml "$app" > "$RUNNER_TEMP/entitlements.plist"
           test "$(/usr/libexec/PlistBuddy -c 'Print :com.apple.developer.healthkit' "$RUNNER_TEMP/entitlements.plist")" = true
           ditto -c -k --norsrc --keepParent Payload SleepHealth.ipa
           unzip -tq SleepHealth.ipa
