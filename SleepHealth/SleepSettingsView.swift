@@ -6,6 +6,7 @@ struct SleepSettingsView: View {
     @Environment(SleepStore.self) private var store
     @Environment(\.dismiss) private var dismiss
 
+    @State private var updateTask: Task<Void, Never>?
     @State private var keyInput = ""
     @State private var keyFeedback: KeyFeedback?
     @State private var showDeleteKeyAlert = false
@@ -200,7 +201,9 @@ struct SleepSettingsView: View {
                     Text("密钥仅加密保存在本机系统钥匙串（Keychain），不写入日志也不上传同步。原始健康样本、设备标识与精确时间线不会发送给外部模型。")
                 }
 
-                // 4. 外观、隐私与说明
+                UpdateSection(isDemo: store.isDemo, checkTask: $updateTask)
+
+                // 外观、隐私与说明
                 Section {
                     HStack {
                         Text("外观")
@@ -222,6 +225,10 @@ struct SleepSettingsView: View {
                 } footer: {
                     Text("分析结果仅用于帮助你观察个人睡眠规律与变化趋势，不构成医疗诊断或治疗建议。")
                 }
+            }
+            .onDisappear {
+                updateTask?.cancel()
+                updateTask = nil
             }
             .scrollContentBackground(.hidden)
             .background(SleepTheme.background.ignoresSafeArea())

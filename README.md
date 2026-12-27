@@ -2,6 +2,10 @@
 
 用于了解个人睡眠的 iOS 26 项目。眠记是交互稿与应用显示暂用名。
 
+[iPhone 首次安装与更新](docs/安装与更新.md) · [公开下载页](https://github.com/kiyomi114514/SleepHealth-Releases/releases)
+
+在原生版「设置 → 应用更新」点「检查更新」，有可用的新版本时可跳转 SideStore 确认安装。私库推送不会生成 IPA。公开下载页尚无安装包时，在 macOS 虚拟机用 Xcode 26 构建首版。
+
 ## 体验 iPhone 16 Pro 竖屏稿
 
 从仓库下载 [SleepHealth-交互设计稿-V1.html](./SleepHealth-交互设计稿-V1.html)，在 Windows 双击文件即可离线打开。电脑大窗口等比展示 iPhone 16 Pro 竖屏，界面按 402 × 874 点、顶部 62 点和底部 34 点安全区设计。手机浏览器直接展示内容，按系统安全区适配。外观跟随系统明暗。GitHub 文件预览只显示源码。
@@ -45,4 +49,10 @@
 
 ```bash
 swiftc -swift-version 6 SleepHealth/Advisor.swift tests/AdvisorChecks.swift -o /tmp/advisorcheck && /tmp/advisorcheck
+```
+
+更新逻辑的离线测试使用合成发布信息，检查版本比较、无正式版、限流、异常包和 SideStore 链接。
+
+```bash
+swiftc -swift-version 6 SleepHealth/AppUpdates.swift tests/UpdateChecks.swift -o /tmp/updatecheck && /tmp/updatecheck
 ```
