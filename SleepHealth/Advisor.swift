@@ -194,7 +194,6 @@ enum AdvisorCodec: Sendable {
         request.httpMethod = "POST"
         request.httpBody = bodyData
         request.httpShouldHandleCookies = false
-        request.httpShouldUsePipelining = false
         request.setValue("application/json; charset=utf-8", forHTTPHeaderField: "Content-Type")
         request.setValue("application/json", forHTTPHeaderField: "Accept")
         request.setValue("Bearer \(validatedKey)", forHTTPHeaderField: "Authorization")

@@ -6,7 +6,7 @@ on:
       runner:
         description: macOS image
         type: choice
-        default: macos-26
+        default: macos-26-intel
         options:
           - macos-26
           - macos-15
@@ -58,7 +58,7 @@ jobs:
           test -n "$(plutil -extract NSHealthShareUsageDescription raw "$app/Info.plist")"
           test "$(plutil -extract CFBundleIdentifier raw "$app/Info.plist")" = com.kiyomi114514.SleepHealth
           test "$(plutil -extract DTPlatformName raw "$app/Info.plist")" = iphoneos
-          lipo -verify_arch arm64 "$app/SleepHealth"
+          lipo "$app/SleepHealth" -verify_arch arm64
           # An ad hoc signature carries the entitlement request without personal signing assets.
           codesign --force --sign - --entitlements SleepHealth.entitlements "$app"
           codesign --verify --strict "$app"
