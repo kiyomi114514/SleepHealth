@@ -16,6 +16,6 @@
 
 原型源码在 prototype 目录。执行 `node prototype/build.mjs` 重新生成单文件，执行 `node tests/data.mjs` 检查数据口径。安装 Python Playwright 和 Chrome 的开发机还可运行 `python tests/preview.py` 验证离线交互。
 
-原生 SwiftUI 工程目前仅有入口和空状态。用户确认设计后再移植，后续在用户虚拟机用 Xcode 打开 SleepHealth.xcodeproj。没有自动编译和打包流程。
+原生 SwiftUI 工程目前仅有入口和空状态。紫色竖屏交互稿已确认，下一步按[原生开发计划](docs/开发计划.md)移植首页。后续在用户虚拟机用 Xcode 打开 SleepHealth.xcodeproj。没有自动编译和打包流程。
 
 [计划](docs/开发计划.md) · [数据与算法](docs/数据接口.md) · [复核记录](docs/复核记录.md) · [协作约定](AGENTS.md)
